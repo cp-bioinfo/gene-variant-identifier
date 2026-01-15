@@ -1,4 +1,8 @@
 pandas
+numpy
+pytz
+python-dateutil
+six
 xlrd
 openpyxl
 pyyaml

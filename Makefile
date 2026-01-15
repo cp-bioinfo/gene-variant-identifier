@@ -6,7 +6,7 @@ venv:
 
 reqs: venv
 	@- ./venv/bin/pip install -U pip setuptools wheel
-	@- ./venv/bin/pip install -Ur requirements-frozen.txt
+	@- ./venv/bin/pip install -Ur requirements.frozen.txt
 
 nuke_reqs:
 	@- ./venv/bin/pip freeze | xargs ./venv/bin/pip uninstall -y
