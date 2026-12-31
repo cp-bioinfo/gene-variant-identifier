@@ -9,7 +9,7 @@ from gvi import utils, columns as c
 
 EXTENSION = 'snpeff'
 
-EXTENSION_RE = re.compile('^(.*)\.' + EXTENSION + '$', re.I)
+EXTENSION_RE = re.compile(r'^(.*)\.' + EXTENSION + r'$', re.I)
 
 COMMENT_START = '# '
 HEADER_START = COMMENT_START + c.COLUMNS[c.chromo].title

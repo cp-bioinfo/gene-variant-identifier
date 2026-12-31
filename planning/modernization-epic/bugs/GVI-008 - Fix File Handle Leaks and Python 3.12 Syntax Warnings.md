@@ -1,6 +1,6 @@
 # GVI-008: Fix File Handle Leaks and Python 3.12+ Regex Syntax Warnings
 
-- **Status:** Backlog
+- **Status:** Done
 - **Phase:** Bugs (target: Phase 1)
 - **Parent:** [GVI-001 - Gene Variant Modernization Epic](../GVI-001%20-%20Gene%20Variant%20Modernization%20Epic.md)
 - **Blocked by:** [GVI-002](../phase-0/GVI-002%20-%20Capture%20Golden%20Baseline%20on%20Legacy%20Python%203.6%20Oracle.md)
@@ -16,9 +16,9 @@ Three small hygiene defects cause resource leaks or warnings on modern Python:
 
 ## Acceptance criteria
 
-- [ ] `ConfigImporter.load()` opens files with `with open(..., encoding="utf-8") as f:`.
-- [ ] `VcfImporter.import_as_dataframe()` uses `with VariantFile(filename) as vcf_in:` (or `try/finally`) so handles always close on early return or exception.
-- [ ] All regex literals use raw strings (`r"..."`), and importing/running the test suite under `python -W error::SyntaxWarning -W error::ResourceWarning` produces zero warnings from project code.
+- [x] `ConfigImporter.load()` opens files with `with open(..., encoding="utf-8") as f:`.
+- [x] `VcfImporter.import_as_dataframe()` uses `with VariantFile(filename) as vcf_in:` (or `try/finally`) so handles always close on early return or exception.
+- [x] All regex literals use raw strings (`r"..."`), and importing/running the test suite under `python -W error::SyntaxWarning -W error::ResourceWarning` produces zero warnings from project code.
 
 ## Validation and delivery
 

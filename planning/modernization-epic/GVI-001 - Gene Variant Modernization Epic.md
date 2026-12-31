@@ -35,7 +35,7 @@ Gene Variant Identifier was originally written against Python 3.6, pandas 0.23.4
 - [ ] [GVI-005: Fix VcfImporter Schema Fallback and Annotation Handling Bugs](bugs/GVI-005%20-%20Fix%20VcfImporter%20Schema%20Fallback%20and%20Annotation%20Handling%20Bugs.md) — **Ready** (`blocks` `GVI-013`, `GVI-021`)
 - [ ] [GVI-006: Fix Unsigned Integer Sentinel Overflow Under NumPy 2](bugs/GVI-006%20-%20Fix%20Unsigned%20Integer%20Sentinel%20Overflow%20Under%20NumPy%202.md) — **Ready** (`blocks` `GVI-011`)
 - [ ] [GVI-007: Fix Candidate Gene HH Ratio Unobserved Category Handling](bugs/GVI-007%20-%20Fix%20Candidate%20Gene%20HH%20Ratio%20Unobserved%20Category%20Handling.md) — **Ready** (`blocks` `GVI-011`)
-- [ ] [GVI-008: Fix File Handle Leaks and Python 3.12 Syntax Warnings](bugs/GVI-008%20-%20Fix%20File%20Handle%20Leaks%20and%20Python%203.12%20Syntax%20Warnings.md) — **Ready** (`blocks` `GVI-011`)
+- [x] [GVI-008: Fix File Handle Leaks and Python 3.12 Syntax Warnings](bugs/GVI-008%20-%20Fix%20File%20Handle%20Leaks%20and%20Python%203.12%20Syntax%20Warnings.md) — **Done** (`blocks` `GVI-011`)
 
 ### Phase 1 — Modern Python/Pandas Core, Packaging & CLI
 - [x] [GVI-010: Adopt Modern Python Packaging, `src/` Layout, `uv`, and CI](phase-1/GVI-010%20-%20Adopt%20Modern%20Python%20Packaging,%20src%20Layout,%20uv,%20and%20CI.md) — **Done**

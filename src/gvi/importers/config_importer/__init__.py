@@ -17,4 +17,7 @@ class ConfigImporter(object):
         self.config_file = config_files[0] if config_files else None
 
     def load(self):
-        return yaml.safe_load(open(self.config_file).read()) if self.config_file else {}
+        if not self.config_file:
+            return {}
+        with open(self.config_file, "r", encoding="utf-8") as fh:
+            return yaml.safe_load(fh.read())

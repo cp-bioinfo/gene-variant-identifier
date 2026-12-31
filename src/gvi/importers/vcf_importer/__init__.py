@@ -45,119 +45,119 @@ class VcfImporter(object):
     def import_as_dataframe(self, pool_dir, filename):
         with Timer(factor=1000) as t:
             vcf_in = VariantFile(filename)
+            try:
+                type_info_keys = ['TYPE', 'VARTYPE']
+                type_info_key = None
+                for _id in type_info_keys:
+                    if _id in vcf_in.header.info:
+                        type_info_key = _id
 
-            type_info_keys = ['TYPE', 'VARTYPE']
-            type_info_key = None
-            for _id in type_info_keys:
-                if _id in vcf_in.header.info:
-                    type_info_key = _id
+                if not type_info_key:
+                    print("warning: cannot find Variant Type (TYPE/VARTYPE) in vcf header, skipping: " + filename)
+                    return None
 
-            if not type_info_key:
-                print("warning: cannot find Variant Type (TYPE/VARTYPE) in vcf header, skipping: " + filename)
-                return None
+                hom_info_keys = ['HOM']
+                hom_info_key = None
+                for _id in hom_info_keys:
+                    if _id in vcf_in.header.info:
+                        hom_info_key = _id
 
-            hom_info_keys = ['HOM']
-            hom_info_key = None
-            for _id in hom_info_keys:
-                if _id in vcf_in.header.info:
-                    hom_info_key = _id
+                if not hom_info_key:
+                    print("warning: cannot find HOM in vcf header, skipping: " + filename)
+                    return None
 
-            if not hom_info_key:
-                print("warning: cannot find HOM in vcf header, skipping: " + filename)
-                return None
+                eff_info_keys = ['EFF', 'ANN']
+                eff_info = None
+                eff_info_key = None
+                for _id in eff_info_keys:
+                    if _id in vcf_in.header.info:
+                        eff_info_key = _id
+                        eff_info = vcf_in.header.info.get(eff_info_key)
+                        break
 
-            eff_info_keys = ['EFF', 'ANN']
-            eff_info = None
-            eff_info_key = None
-            for _id in eff_info_keys:
-                if _id in vcf_in.header.info:
-                    eff_info_key = _id
-                    eff_info = vcf_in.header.info.get(eff_info_key)
-                    break
+                if not eff_info:
+                    print("warning: cannot find snpEff effects in vcf file, skipping: " + filename)
+                    return None
 
-            if not eff_info:
-                print("warning: cannot find snpEff effects in vcf file, skipping: " + filename)
-                return None
+                desc = eff_info.description
+                desc_match = info_list_regex.match(desc)
 
-            desc = eff_info.description
-            desc_match = info_list_regex.match(desc)
+                if not desc_match:
+                    print("warning: unable to load vcf snpEff effect fields, skipping: " + filename)
+                    return None
 
-            if not desc_match:
-                print("warning: unable to load vcf snpEff effect fields, skipping: " + filename)
-                return None
+                eff_fields = [s.strip(' ][)') for s in info_list_sep_regex.split(desc_match[1])]
 
-            eff_fields = [s.strip(' ][)') for s in info_list_sep_regex.split(desc_match[1])]
+                num_eff_field = len(eff_fields)
 
-            num_eff_field = len(eff_fields)
+                if not eff_fields:
+                    print("warning: unable to parse vcf snpEff effect fields, skipping: " + filename)
+                    return None
 
-            if not eff_fields:
-                print("warning: unable to parse vcf snpEff effect fields, skipping: " + filename)
-                return None
+                def split_effects(eff):
+                    a = [s.strip(' )') or None for s in info_list_sep_regex.split(eff[0])] if eff else []
+                    missing = num_eff_field - len(a)
+                    if missing:
+                        a.extend([None] * missing)
+                    return a
 
-            def split_effects(eff):
-                a = [s.strip(' )') or None for s in info_list_sep_regex.split(eff[0])] if eff else []
-                missing = num_eff_field - len(a)
-                if missing:
-                    a.extend([None] * missing)
-                return a
+                raw_columns = [
+                    c.chromo,
+                    c.pos,
+                    c.ref,
+                    c.change,
+                    c.change_type,
+                    c.hh,
+                    *eff_fields,
+                    c.sample
+                ]
 
-            raw_columns = [
-                c.chromo,
-                c.pos,
-                c.ref,
-                c.change,
-                c.change_type,
-                c.hh,
-                *eff_fields,
-                c.sample
-            ]
+                def row_gen():
+                    for rec in vcf_in:
+                        chrom = rec.chrom if rec.chrom.startswith('chr') else f'chr{rec.chrom}'
+                        pos = rec.pos
+                        ref = rec.ref
+                        alts = rec.alts
+                        num_alts = len(alts)
+                        _types = rec.info.get(type_info_key)
+                        effects = split_effects(rec.info.get(eff_info_key))
+                        hh = 'Hom' if rec.info.get(hom_info_key) else 'Het'
+                        for i in range(num_alts):
+                            alt = alts[i]
+                            _type = _types[i].upper()
+                            for sample in rec.samples:
+                                yield (
+                                    chrom,
+                                    pos,
+                                    ref,
+                                    alt,
+                                    _type,
+                                    hh,
+                                    *effects,
+                                    sample
+                                )
 
-            def row_gen():
-                for rec in vcf_in:
-                    chrom = rec.chrom if rec.chrom.startswith('chr') else f'chr{rec.chrom}'
-                    pos = rec.pos
-                    ref = rec.ref
-                    alts = rec.alts
-                    num_alts = len(alts)
-                    _types = rec.info.get(type_info_key)
-                    effects = split_effects(rec.info.get(eff_info_key))
-                    hh = 'Hom' if rec.info.get(hom_info_key) else 'Het'
-                    for i in range(num_alts):
-                        alt = alts[i]
-                        _type = _types[i].upper()
-                        for sample in rec.samples:
-                            yield (
-                                chrom,
-                                pos,
-                                ref,
-                                alt,
-                                _type,
-                                hh,
-                                *effects,
-                                sample
-                            )
+                normalized_columns = c.normalize(raw_columns)
 
-            normalized_columns = c.normalize(raw_columns)
+                columns = [col for col in normalized_columns if col is not None]
 
-            columns = [col for col in normalized_columns if col is not None]
+                if len(columns) == len(raw_columns):
+                    dtype = {}
+                    defaults = {}
 
-            if len(columns) == len(raw_columns):
-                dtype = {}
-                defaults = {}
+                    for col in columns:
+                        dtype[col] = c.COLUMNS[col].dtype
+                        default = c.COLUMNS[col].na_fill
+                        if default is not None:
+                            defaults[col] = default
 
-                for col in columns:
-                    dtype[col] = c.COLUMNS[col].dtype
-                    default = c.COLUMNS[col].na_fill
-                    if default is not None:
-                        defaults[col] = default
+                    df: pd.DataFrame = pd.DataFrame(row_gen(), columns=columns).astype(dtype)
 
-                df: pd.DataFrame = pd.DataFrame(row_gen(), columns=columns).astype(dtype)
-
-                df.fillna(defaults, inplace=True)
-            else:
-                df = pd.DataFrame(row_gen(), columns=raw_columns)
-
-            vcf_in.close()
+                    df.fillna(defaults, inplace=True)
+                else:
+                    df = pd.DataFrame(row_gen(), columns=raw_columns)
+            finally:
+                vcf_in.close()
 
             if c.gene_id not in df.columns:
 

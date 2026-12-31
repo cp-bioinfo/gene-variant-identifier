@@ -90,7 +90,7 @@ class XlsxExporter(object):
     def clean_sheet_name(sheet_name):
         for _out, _in in SHEET_NAME_SUBS.items():
             sheet_name = sheet_name.replace(_out, _in)
-        return re.sub('\s+', ' ', sheet_name).strip()
+        return re.sub(r'\s+', ' ', sheet_name).strip()
 
     @staticmethod
     def format_column(workbook, sheet, df, col, xlsx_format):
