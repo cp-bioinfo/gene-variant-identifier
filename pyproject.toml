@@ -44,6 +44,7 @@ Issues = "https://github.com/cp-bioinfo/gene-compare/issues"
 gene-variant-identifier = "gvi.cli:main"
 gvi = "gvi.cli:main"
 gvi-gui = "gvi.gui:main"
+gvi-serve = "gvi.server:main"
 
 [project.optional-dependencies]
 gui = ["PySide6>=6.8"]

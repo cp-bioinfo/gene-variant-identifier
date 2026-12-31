@@ -88,6 +88,7 @@ class GeneVariantIdentifier:
             self.loaders = self._build_default_loaders()
 
         self.loader_map: dict[tuple[str, str], VariantImporter] = {}
+        self.last_results: dict[str, pd.DataFrame] | None = None
         for pool_dir in pool_dirs:
             for path, loader in self._loader_map(pool_dir).items():
                 self.loader_map[path] = loader
@@ -182,6 +183,7 @@ class GeneVariantIdentifier:
     def apply(self) -> str:
         df = self.load_dataframes()
         pivots = self.analyse(df)
+        self.last_results = pivots
 
         set_prov = getattr(self.exporter, "set_provenance", None)
         if callable(set_prov):

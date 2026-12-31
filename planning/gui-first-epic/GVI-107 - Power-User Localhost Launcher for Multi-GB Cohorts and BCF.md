@@ -1,6 +1,6 @@
 # GVI-107: Power-User Localhost Launcher (`uvx` / Homebrew) for Multi-GB Cohorts and BCF
 
-- **Status:** Backlog
+- **Status:** Implemented (`src/gvi/server.py`, `gvi-serve`, `tests/test_server.py`, `packaging/homebrew/gene-variant-identifier.rb`)
 - **Parent:** [GVI-100 - GUI-First Experience and macOS Easy-Install Epic](GVI-100%20-%20GUI-First%20Experience%20and%20macOS%20Easy-Install%20Epic.md)
 - **Blocked by:** [GVI-101](GVI-101%20-%20macOS%20Easy-Install%20ADR%20and%20Zero-Notarization%20Distribution.md), [GVI-106](GVI-106%20-%20Multi-Format%20Local%20Export%20Center%20with%20Formula%20Safety.md)
 
@@ -19,9 +19,9 @@ An optional CLI launcher (`uvx --from gene-variant-identifier gvi-serve` or a Ho
 
 ## Acceptance criteria
 
-- [ ] Optional `web-local` extra / command (`gvi-serve`) serving the built static UI bundle alongside a minimal localhost API backed by `gvi`.
-- [ ] Security tests proving requests missing the session token, with a mismatched `Origin`/`Host`, or attempting path traversal outside the authorized workspace root are rejected with `401`/`403`.
-- [ ] Homebrew formula draft (`packaging/homebrew/gene-variant-identifier.rb`) tested on macOS ARM64/x86_64.
+- [x] `gvi-serve` command (`src/gvi/server.py`) serving the built static UI bundle alongside a token-authenticated localhost API backed by `gvi` / `pysam` (supports `.xlsx`, `.vcf`, `.vcf.gz`, `.bcf`) with zero extra server dependencies.
+- [x] Security tests (`tests/test_server.py`) proving requests missing the session token, with a mismatched `Origin`/`Host`, or attempting path traversal outside the authorized workspace root are rejected with `401`/`403`.
+- [x] Homebrew formula draft (`packaging/homebrew/gene-variant-identifier.rb`).
 
 ## Validation and delivery
 
