@@ -176,6 +176,28 @@ class TestProtocolsRegistryAndHardening(unittest.TestCase):
             df = FlaggedGenesImporter(path=tmp, filename="custom.xlsx", gene_id_pattern=None).load()
             self.assertIn("ENSG00000139618", df.index)
 
+    def test_top_level_python_library_api_with_pathlib_and_run(self):
+        from pathlib import Path
+
+        from gvi import BooleanFilterTree, GeneVariantIdentifier, analyse_variants
+
+        pool_dir = Path(FIXTURES_DIR) / "snpeff_pools"
+        tree = BooleanFilterTree.from_yaml(pool_dir / "gene_variant_identifier.yaml")
+        with tempfile.TemporaryDirectory() as tmp:
+            out_path = Path(tmp) / "should_not_be_created.xlsx"
+            gvi = GeneVariantIdentifier(
+                pool_dir,
+                filters=tree,
+                flagged_genes_path=pool_dir / "flagged_genes.xlsx",
+                flagged_genes_details=True,
+                output_basename=out_path,
+            )
+            tables = gvi.run()
+            self.assertIn("Candidate: Gene", tables)
+            self.assertFalse(out_path.exists())
+            self.assertIs(gvi.last_results, tables)
+            self.assertIs(analyse_variants, analysis.analyse_variants)
+
 
 if __name__ == "__main__":
     unittest.main()

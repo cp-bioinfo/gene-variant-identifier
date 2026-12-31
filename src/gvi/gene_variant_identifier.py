@@ -31,34 +31,35 @@ CONFIG_FIELDS = {
 class GeneVariantIdentifier:
     def __init__(
         self,
-        pool_root: str,
+        pool_root: str | os.PathLike[str],
         *,
         config: Mapping[str, Any] | None = None,
         filters: BooleanFilterTree | Sequence[Mapping[str, Any]] | None = None,
         select: Sequence[str] | None = None,
-        flagged_genes_path: str | None = None,
+        flagged_genes_path: str | os.PathLike[str] | None = None,
         flagged_genes_details: bool | None = None,
-        output_basename: str | None = None,
+        output_basename: str | os.PathLike[str] | None = None,
         exporter_format: str = "xlsx",
         exporter: ResultExporter | None = None,
         loaders: Sequence[VariantImporter] | None = None,
         gene_id_pattern: str | re.Pattern[str] | None = c.DEFAULT_GENE_ID_REGEX,
         hom_value: str = c.hom,
     ) -> None:
-        if not pool_root or not os.path.isdir(pool_root):
+        pool_root_str = os.fspath(pool_root) if pool_root else ""
+        if not pool_root_str or not os.path.isdir(pool_root_str):
             raise RuntimeError("Please call using a directory, not a specific file.")
 
-        self.pool_root = pool_root
+        self.pool_root = pool_root_str
         self.hom_value = hom_value
         self.gene_id_pattern = gene_id_pattern
 
-        pool_dirs = natsorted(next(os.walk(pool_root))[1])
+        pool_dirs = natsorted(next(os.walk(pool_root_str))[1])
         if not pool_dirs:
-            raise RuntimeError(f"No pool sub-directories found in {pool_root}.")
+            raise RuntimeError(f"No pool sub-directories found in {pool_root_str}.")
 
         self.pool_dirs = pool_dirs
         self.config: dict[str, Any] = (
-            dict(config) if config is not None else (ConfigImporter(pool_root).load() or {})
+            dict(config) if config is not None else (ConfigImporter(pool_root_str).load() or {})
         )
 
         resolved_select = (
@@ -94,7 +95,7 @@ class GeneVariantIdentifier:
                 self.loader_map[path] = loader
 
         resolved_flagged_path = (
-            flagged_genes_path
+            os.fspath(flagged_genes_path)
             if flagged_genes_path is not None
             else self.config.get(CONFIG_FIELDS["FLAGGED_GENES_PATH"])
         )
@@ -115,13 +116,15 @@ class GeneVariantIdentifier:
                 )
             else:
                 self.flagged_genes_loader = FlaggedGenesImporter(
-                    path=pool_root,
+                    path=self.pool_root,
                     filename=resolved_flagged_path,
                     details=resolved_flagged_details,
                     gene_id_pattern=gene_id_pattern,
                 )
 
-        resolved_basename = output_basename or pool_root
+        resolved_basename = (
+            os.fspath(output_basename) if output_basename is not None else self.pool_root
+        )
         self.exporter: ResultExporter = (
             exporter
             if exporter is not None
@@ -180,10 +183,15 @@ class GeneVariantIdentifier:
         logger.warning("unable to identify file: %s", filename)
         return None
 
-    def apply(self) -> str:
+    def run(self) -> dict[str, pd.DataFrame]:
+        """Load, filter, and analyze all pools into DataFrames without writing output files."""
         df = self.load_dataframes()
         pivots = self.analyse(df)
         self.last_results = pivots
+        return pivots
+
+    def apply(self) -> str:
+        pivots = self.run()
 
         set_prov = getattr(self.exporter, "set_provenance", None)
         if callable(set_prov):
