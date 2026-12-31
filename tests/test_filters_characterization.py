@@ -301,6 +301,51 @@ class TestBooleanFilterTreeCharacterization(unittest.TestCase):
                         msg=f"Disallowed domain import {node.module} in {py_file}",
                     )
 
+    def test_expr_rules_and_safety_validation(self):
+        """GVI-022: Safe query-string `expr` rules work in include/exclude and reject unsafe constructs."""
+        tree = BooleanFilterTree(
+            [
+                {"name": "high_qual_cov", "include": {"expr": "qual >= 30.0 and cov > 5"}},
+                {
+                    "name": "drop_coding",
+                    "exclude": {"expr": "effect.str.endswith('CODING')"},
+                },
+            ]
+        )
+        out = tree.apply(_sample_df())
+        self.assertEqual(list(out["gene_id"]), ["AT2G00003", "ATMG00004"])
+
+        missing_tree = BooleanFilterTree(
+            [{"name": "bad_expr_col", "include": {"expr": "missing_col > 1"}}]
+        )
+        with self.assertRaises(FilterEvaluationError) as ctx:
+            missing_tree.apply(_sample_df())
+        self.assertIn("bad_expr_col", str(ctx.exception))
+
+        for unsafe in (
+            "cov > @threshold",
+            "__import__('os').system('id')",
+            "open('/etc/passwd')",
+            "qual >= 30; cov > 5",
+            "effect.to_csv('out.csv')",
+        ):
+            with self.subTest(expr=unsafe), self.assertRaises(FilterConfigError):
+                BooleanFilterTree([{"name": "unsafe", "include": {"expr": unsafe}}])
+
+    def test_opt_in_pandas_dataframe_accessor(self):
+        """GVI-022: Importing gvi.filters.accessor registers df.gvi_filter cleanly."""
+        import gvi.filters.accessor  # noqa: F401
+
+        df = _sample_df()
+        rules = [{"name": "min_cov", "include": {"column": "cov", "ge": 20}}]
+        filtered = df.gvi_filter.apply(rules)
+        self.assertEqual(list(filtered["cov"]), [20, 40])
+
+        audit_res = df.gvi_filter.apply_with_audit(rules)
+        self.assertEqual(audit_res.input_rows, 4)
+        self.assertEqual(audit_res.output_rows, 2)
+        self.assertEqual(audit_res.audits[0].dropped, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

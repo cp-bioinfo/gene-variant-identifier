@@ -34,6 +34,18 @@ Each leaf expression specifies `column` and exactly one operator:
 | `gt`, `lt`, `ge`, `le` | Numeric ordering comparison (`pd.to_numeric(..., errors="coerce")`; missing values evaluate `False`). |
 | `startswith`, `endswith` | String prefix / suffix match (`na=False`). |
 | `matches` | Regular expression match compiled at load time (`na=False`). Keep patterns linear-time when loading untrusted configs. |
+| `expr` | Safe pandas query expression (e.g., `qual >= 30 and cov > 5` or `effect.str.endswith('CODING')`), AST-validated at load time to forbid `@` local escapes, dunders, and arbitrary calls. |
+
+## Opt-in pandas DataFrame accessor
+
+Importing `gvi.filters.accessor` explicitly registers `df.gvi_filter` without adding global pandas side effects to `import gvi`:
+
+```python
+import gvi.filters.accessor  # registers df.gvi_filter
+
+filtered = df.gvi_filter.from_yaml("filters.yaml")
+result = df.gvi_filter.apply_with_audit(rules)
+```
 
 ## Programmatic usage & per-rule attrition audits
 

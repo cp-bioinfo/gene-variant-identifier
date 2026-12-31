@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import logging
 import re
 from collections.abc import Callable, Mapping, Sequence
@@ -29,11 +30,94 @@ LE = "le"
 MATCHES = "matches"
 STARTSWITH = "startswith"
 ENDSWITH = "endswith"
+EXPR = "expr"
 COLUMN = "column"
 NAME = "name"
 
 _LEAF_OPERATORS = (EQ, NE, GT, LT, GE, LE, STARTSWITH, ENDSWITH, MATCHES)
 _COMPOUND_OPERATORS = (AND, OR, NOT)
+_SAFE_EXPR_ATTRS = frozenset(
+    {
+        "str",
+        "startswith",
+        "endswith",
+        "contains",
+        "match",
+        "fullmatch",
+        "lower",
+        "upper",
+        "strip",
+        "isin",
+        "isna",
+        "notna",
+        "isnull",
+        "notnull",
+    }
+)
+_SAFE_EXPR_AST_NODES = (
+    ast.Expression,
+    ast.BoolOp,
+    ast.BinOp,
+    ast.UnaryOp,
+    ast.Compare,
+    ast.Name,
+    ast.Load,
+    ast.Constant,
+    ast.List,
+    ast.Tuple,
+    ast.Set,
+    ast.Attribute,
+    ast.Call,
+    ast.keyword,
+    ast.And,
+    ast.Or,
+    ast.Not,
+    ast.BitAnd,
+    ast.BitOr,
+    ast.Invert,
+    ast.Add,
+    ast.Sub,
+    ast.Mult,
+    ast.Div,
+    ast.FloorDiv,
+    ast.Mod,
+    ast.UAdd,
+    ast.USub,
+    ast.Eq,
+    ast.NotEq,
+    ast.Lt,
+    ast.LtE,
+    ast.Gt,
+    ast.GtE,
+    ast.In,
+    ast.NotIn,
+)
+
+
+def _validate_expr_string(expr: str) -> str:
+    cleaned = expr.strip()
+    if not cleaned:
+        raise ValueError("'expr' must be a non-empty query expression string.")
+    if "@" in cleaned or "__" in cleaned or ";" in cleaned or "\n" in cleaned:
+        raise ValueError("Unsafe token in 'expr' ('@', '__', ';', and newlines are not permitted).")
+    # Replace backtick-quoted column identifiers with safe placeholders for AST validation.
+    ast_check_src = re.sub(r"`[^`]+`", "_gvi_col", cleaned)
+    try:
+        parsed = ast.parse(ast_check_src, mode="eval")
+    except SyntaxError as exc:
+        raise ValueError(f"Invalid expression syntax in 'expr': {exc.msg}") from exc
+
+    for node in ast.walk(parsed):
+        if not isinstance(node, _SAFE_EXPR_AST_NODES):
+            raise ValueError(f"Unsupported syntax {type(node).__name__} in 'expr'.")
+        if isinstance(node, ast.Attribute) and node.attr not in _SAFE_EXPR_ATTRS:
+            raise ValueError(f"Disallowed attribute {node.attr!r} in 'expr'.")
+        if isinstance(node, ast.Call) and (
+            not isinstance(node.func, ast.Attribute) or node.func.attr not in _SAFE_EXPR_ATTRS
+        ):
+            raise ValueError("Only safe Series/string methods may be called in 'expr'.")
+    return cleaned
+
 
 Predicate = Callable[[pd.DataFrame], pd.Series]
 
@@ -82,6 +166,7 @@ class _ExprSpec(BaseModel):
     startswith: str | None = Field(default=None)
     endswith: str | None = Field(default=None)
     matches: str | None = Field(default=None)
+    expr: str | None = Field(default=None)
 
     @model_validator(mode="after")
     def _validate_structure(self) -> _ExprSpec:
@@ -97,7 +182,12 @@ class _ExprSpec(BaseModel):
         present_leaf = [op for op in _LEAF_OPERATORS if getattr(self, op) is not None]
 
         if present_compound:
-            if len(present_compound) > 1 or self.column is not None or present_leaf:
+            if (
+                len(present_compound) > 1
+                or self.column is not None
+                or present_leaf
+                or self.expr is not None
+            ):
                 raise ValueError(
                     "Compound rule cannot combine multiple boolean operators or leaf predicates."
                 )
@@ -107,8 +197,16 @@ class _ExprSpec(BaseModel):
                 raise ValueError("'or' requires at least one child rule.")
             return self
 
+        if self.expr is not None:
+            if self.column is not None or present_leaf:
+                raise ValueError("'expr' cannot be combined with 'column' or leaf operators.")
+            self.expr = _validate_expr_string(self.expr)
+            return self
+
         if self.column is None:
-            raise ValueError("Leaf rule must specify 'column' and one comparison operator.")
+            raise ValueError(
+                "Leaf rule must specify 'column' and one comparison operator, or 'expr'."
+            )
         if len(present_leaf) != 1:
             raise ValueError(
                 f"Leaf rule for column {self.column!r} must specify exactly one operator "
@@ -176,6 +274,20 @@ def _compile_expr(spec: _ExprSpec) -> Predicate:
             return mask
 
         return _eval_and
+
+    if spec.expr is not None:
+        expr_str = spec.expr
+
+        def _eval_expr(df: pd.DataFrame) -> pd.Series:
+            try:
+                evaluated = df.eval(expr_str, engine="python")
+            except pd.errors.UndefinedVariableError as exc:
+                raise KeyError(str(exc)) from exc
+            if not isinstance(evaluated, pd.Series):
+                evaluated = pd.Series(bool(evaluated), index=df.index)
+            return _bool_mask(evaluated, df.index)
+
+        return _eval_expr
 
     col = spec.column
     assert col is not None
