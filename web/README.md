@@ -1,6 +1,6 @@
 # Gene Variant Identifier — Local-First Web App & Offline macOS PWA
 
-A zero-backend TypeScript, React, and Web Worker implementation of Gene Variant Identifier that executes 100% inside the user's browser with **exact cell-for-cell parity** against the Python CLI engine.
+A zero-backend browser workspace and offline macOS app for Gene Variant Identifier—run multi-pool SnpEff and VCF/BGZF comparisons locally with zero file upload.
 
 ## Quickstart
 
@@ -8,7 +8,7 @@ A zero-backend TypeScript, React, and Web Worker implementation of Gene Variant 
 npm ci --ignore-scripts
 npm run dev       # Vite dev server (http://localhost:5173)
 npm run typecheck # TypeScript strict check
-npm test          # Vitest: Python/TS parity, security guardrails, 50k-row benchmark
+npm test          # Vitest: engine, security guardrails, and 50k-row benchmark
 npm run build     # Production static PWA bundle in dist/ (injects hashed assets into dist/sw.js)
 npm run test:e2e  # Playwright browser E2E suite against built preview bundle
 ```

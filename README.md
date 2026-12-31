@@ -7,16 +7,16 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.12-3.14" src="https://img.shields.io/badge/python-3.12%20|%203.13%20|%203.14-0f172a?style=flat-square&logo=python&logoColor=38bdf8" />
-  <img alt="TypeScript Local PWA" src="https://img.shields.io/badge/web%20app-100%25%20local%20PWA-0f172a?style=flat-square&logo=typescript&logoColor=4ade80" />
-  <img alt="Cross-Engine Parity Verified" src="https://img.shields.io/badge/engine%20parity-Python%20%E2%87%84%20TS%20verified-0f172a?style=flat-square&color=16a34a" />
-  <img alt="Zero Upload CSP" src="https://img.shields.io/badge/data%20egress-CSP%20connect--src%20none-0f172a?style=flat-square&color=0284c7" />
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-0f172a?style=flat-square&logo=python&logoColor=38bdf8" />
+  <img alt="Inputs: VCF, BGZF, SnpEff" src="https://img.shields.io/badge/inputs-VCF%20|%20BGZF%20|%20SnpEff-0f172a?style=flat-square&color=16a34a" />
+  <img alt="Outputs: XLSX, BGZF VCF, BCF" src="https://img.shields.io/badge/outputs-XLSX%20|%20VCF.GZ%20|%20BCF-0f172a?style=flat-square&color=0284c7" />
+  <img alt="Offline Web & macOS App" src="https://img.shields.io/badge/UI-offline%20web%20%26%20macOS%20app-0f172a?style=flat-square" />
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-0f172a?style=flat-square" />
 </p>
 
-**Gene Variant Identifier (GVI)** compares genetic variants across multiple experimental pools (from SnpEff TXT or SnpEff-annotated VCF/BGZF/BCF files) to subtract shared background polymorphisms, surface candidate positional and gene-level mutations, and export publication-ready `.xlsx` workbooks or provenance-preserving, `tabix`-indexable `.vcf.gz`/`.bcf` files.
+**Gene Variant Identifier (GVI)** compares genetic variants across multiple experimental pools (from SnpEff TXT or SnpEff-annotated VCF/BGZF/BCF files) to subtract shared background polymorphisms, highlight sibling positional hits and across-pool candidate genes, and export formatted `.xlsx` workbooks or provenance-preserving, `tabix`-indexable `.vcf.gz`/`.bcf` files.
 
-Designed for forward-genetic screens, EMS mutagenesis cohorts, bulked-segregant analysis, and multi-line comparative screens, GVI runs identically as a **Python CLI / container** and as a **100% local, zero-upload browser app & offline macOS desktop PWA**, with deterministic cell-for-cell parity verified across both engines and operating systems.
+Drop `gvi` straight into a shell, Snakemake/Nextflow, or Docker pipeline—or give wet-lab collaborators the local browser and offline macOS Dock app so they can filter, sort, and inspect variant tables interactively with zero file upload.
 
 <p align="center">
   <img alt="Interactive Output Navigator showing multi-pool variant triage with color-coded Background, Positional Candidate, and Gene Candidate highlighting" src="docs/assets/screenshot-output-table.png" width="920" />
@@ -41,7 +41,7 @@ GVI unpacks both tabular `.snpeff` files and SnpEff-annotated `.vcf`/`.vcf.gz` f
 Row highlight precedence in both `.xlsx` and the interactive table is strictly **Background (gray) > Candidate: Positional (yellow) > Candidate: Gene (green)**.
 
 <p align="center">
-  <img alt="Gene Variant Identifier Dual-Engine Verified Architecture" src="docs/assets/architecture.svg" width="920" />
+  <img alt="Gene Variant Identifier pipeline overview" src="docs/assets/architecture.svg" width="920" />
 </p>
 
 ---
@@ -203,14 +203,14 @@ Workspace `gene_variant_identifier.yaml` files with `Filters`, `Select Columns`,
 
 ---
 
-## Correctness, reproducibility & security
+## Pipeline integration & provenance
 
-GVI is engineered to sit comfortably alongside established bioinformatics tooling (`bcftools`, `samtools`, `SnpEff`, `SnpSift`):
+GVI is designed to drop cleanly into standard sequencing workflows alongside `bcftools`, `samtools`, `SnpEff`, and `SnpSift`:
 
-- **Cross-engine & cross-OS determinism:** Both the Python engine and the browser TypeScript engine share identical classification invariants and deterministic sorting, verified **cell-for-cell** on every CI run across operating systems and browser runtimes.
-- **VCF header & genotype provenance:** Upstream `##contig`, `##INFO`, `##FORMAT`, `##FILTER` definitions and merged sample genotypes are carried forward into exported `.vcf`, BGZF `.vcf.gz`, and `.bcf` files alongside typed `GVI_*` INFO tags and a structured `##gene_variant_identifier=<Version=...,Date=...,Pools=...,Sources=...,Filters=...>` provenance record. Browser-exported `.vcf.gz` files use RFC 1952/SAMv1 BGZF framing verified with `pysam.tabix_index`.
-- **Untrusted-input hardening:** 4 KiB chunked zip-bomb caps on gzip/BGZF and `.xlsx` ZIP decompression, structural ReDoS rejection, YAML alias-expansion caps, `Map`/`Object.hasOwn` prototype guards, spreadsheet formula-injection neutralization across `.xlsx` and `.csv` exports, and strict zero-egress browser CSP (`connect-src 'none'`).
-- **Interactive performance at scale:** The pure TypeScript Web Worker engine analyzes **50,000 multi-pool variants in ~0.7–0.8 s** with zero-copy line scanning and virtualized 60 fps table rendering ([web/docs/performance-and-wasm.md](web/docs/performance-and-wasm.md)).
+- **Upstream VCF provenance & indexing:** Carries forward `##contig`, `##INFO`, `##FORMAT`, `##FILTER` headers and merged sample genotypes into exported `.vcf`, BGZF `.vcf.gz`, and `.bcf` files, adds typed `GVI_*` INFO tags plus a `##gene_variant_identifier=<Version=...,Date=...,Pools=...,Sources=...,Filters=...>` provenance header, and synthesizes missing `##contig` lines so `tabix`/`bcftools index` works out of the box.
+- **Auditable declarative filtering:** Version-controlled YAML rules with per-rule attrition counts and safe `expr:` predicates can be committed alongside pipeline configs or manuscript methods.
+- **Zero-upload local UI & multi-GB bridge:** The browser and macOS Dock app process files locally in memory with no server upload (`connect-src 'none'`), while `gvi-serve` connects the same UI to a loopback-only (`127.0.0.1`) Python/`pysam` process for multi-GB `.vcf.gz`/`.bcf` cohorts.
+- **Interactive throughput:** Typical multi-pool WGS screens (~50k–100k variants) analyze in under a second locally, with virtualized table browsing and direct `.xlsx`, `.csv`, and BGZF `.vcf.gz` export ([web/docs/performance-and-wasm.md](web/docs/performance-and-wasm.md)).
 
 ---
 
@@ -228,11 +228,11 @@ GVI is engineered to sit comfortably alongside established bioinformatics toolin
 ## Development & validation
 
 ```bash
-# Python lint, formatting, strict mypy, and test suite
+# Python lint, typecheck, and test suite
 make check
 make wheel-test
 
-# Local web app typecheck, parity/security/50k benchmark, build, and Playwright E2E
+# Web app typecheck, unit tests, production build, and Playwright E2E
 cd web
 npm run typecheck
 npm test
