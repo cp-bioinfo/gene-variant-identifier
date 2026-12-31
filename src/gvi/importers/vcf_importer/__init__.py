@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 info_list_regex = re.compile(r"^.*: \'(.+)\'\s*$")
 info_list_sep_regex = re.compile(r"[|(]")
 
-gene_id_regex = re.compile(r"^AT[1-5]G\d{5}$")
+gene_id_regex = c.DEFAULT_GENE_ID_REGEX
 
 
 class VcfImporter:
@@ -94,15 +94,21 @@ class VcfImporter:
                 logger.warning("unable to parse vcf snpEff effect fields, skipping: %s", filename)
                 return None
 
-            def split_effects(eff):
-                a = (
-                    [s.strip(" )") or None for s in info_list_sep_regex.split(eff[0])]
-                    if eff
-                    else []
-                )
-                missing = num_eff_field - len(a)
-                if missing:
-                    a.extend([None] * missing)
+            def split_effects(eff, alt=None):
+                if not eff:
+                    return [None] * num_eff_field
+                selected = eff[0]
+                if alt is not None and len(eff) > 1:
+                    alt_prefix = f"{alt}|"
+                    for entry in eff:
+                        if entry.startswith(alt_prefix):
+                            selected = entry
+                            break
+                a = [s.strip(" )") or None for s in info_list_sep_regex.split(selected)]
+                if len(a) < num_eff_field:
+                    a.extend([None] * (num_eff_field - len(a)))
+                elif len(a) > num_eff_field:
+                    a = a[:num_eff_field]
                 return a
 
             raw_columns = [
@@ -116,19 +122,32 @@ class VcfImporter:
                 c.sample,
             ]
 
+            def _resolve_type(raw_types, idx):
+                if raw_types is None:
+                    return "UNKNOWN"
+                if isinstance(raw_types, str):
+                    return raw_types.upper()
+                if idx < len(raw_types):
+                    return str(raw_types[idx]).upper()
+                return str(raw_types[-1]).upper() if raw_types else "UNKNOWN"
+
             def row_gen():
                 for rec in vcf_in:
+                    alts = rec.alts
+                    if not alts:
+                        logger.debug(
+                            "skipping VCF record with no ALT alleles at %s:%s", rec.chrom, rec.pos
+                        )
+                        continue
                     chrom = rec.chrom if rec.chrom.startswith("chr") else f"chr{rec.chrom}"
                     pos = rec.pos
                     ref = rec.ref
-                    alts = rec.alts
-                    num_alts = len(alts)
-                    _types = rec.info.get(type_info_key)
-                    effects = split_effects(rec.info.get(eff_info_key))
+                    raw_types = rec.info.get(type_info_key)
+                    raw_eff = rec.info.get(eff_info_key)
                     hh = "Hom" if rec.info.get(hom_info_key) else "Het"
-                    for i in range(num_alts):
-                        alt = alts[i]
-                        _type = _types[i].upper()
+                    for i, alt in enumerate(alts):
+                        _type = _resolve_type(raw_types, i)
+                        effects = split_effects(raw_eff, alt=alt)
                         for sample in rec.samples:
                             yield (
                                 chrom,
@@ -142,29 +161,26 @@ class VcfImporter:
                             )
 
             normalized_columns = c.normalize(raw_columns)
+            resolved_columns = []
+            seen_columns: set[str] = set()
+            for raw_col, norm_col in zip(raw_columns, normalized_columns, strict=True):
+                col_name = norm_col if norm_col is not None else raw_col
+                if col_name in seen_columns:
+                    col_name = raw_col
+                seen_columns.add(col_name)
+                resolved_columns.append(col_name)
 
-            columns = [col for col in normalized_columns if col is not None]
-
-            if len(columns) == len(raw_columns):
-                dtype = {}
-                defaults = {}
-
-                for col in columns:
-                    dtype[col] = c.COLUMNS[col].dtype
-                    default = c.COLUMNS[col].na_fill
-                    if default is not None:
-                        defaults[col] = default
-
-                df = pd.DataFrame(row_gen(), columns=columns)
-                for col, default in defaults.items():
-                    col_dtype = dtype[col]
-                    if col_dtype in (c.INT64, c.FLOAT64):
-                        df[col] = pd.to_numeric(df[col], errors="coerce").fillna(default)
+            df = pd.DataFrame(row_gen(), columns=resolved_columns)
+            for col in resolved_columns:
+                if col not in c.COLUMNS:
+                    continue
+                col_meta = c.COLUMNS[col]
+                if col_meta.na_fill is not None:
+                    if col_meta.dtype in (c.INT64, c.FLOAT64):
+                        df[col] = pd.to_numeric(df[col], errors="coerce").fillna(col_meta.na_fill)
                     else:
-                        df[col] = df[col].fillna(default)
-                df = df.astype(dtype)
-            else:
-                df = pd.DataFrame(row_gen(), columns=raw_columns)
+                        df[col] = df[col].fillna(col_meta.na_fill)
+                df[col] = df[col].astype(col_meta.dtype)
         finally:
             vcf_in.close()
 
@@ -173,7 +189,12 @@ class VcfImporter:
 
             if c.gene_name in df.columns:
                 num_gene_ids_in_gene_name_col = (
-                    df[c.gene_name].astype(str).str.match(gene_id_regex).sum()
+                    df[c.gene_name]
+                    .astype(str)
+                    .str.upper()
+                    .str.strip()
+                    .str.match(gene_id_regex)
+                    .sum()
                 )
 
                 gene_id_candidates[c.gene_name] = {
@@ -186,9 +207,12 @@ class VcfImporter:
                 maybe_gene_ids_from_transcript_ids = (
                     df[c.transcript_id].astype(str).str.split(".").str[0]
                 )
-                num_gene_ids_in_transcripts = maybe_gene_ids_from_transcript_ids.str.match(
-                    gene_id_regex
-                ).sum()
+                num_gene_ids_in_transcripts = (
+                    maybe_gene_ids_from_transcript_ids.str.upper()
+                    .str.strip()
+                    .str.match(gene_id_regex)
+                    .sum()
+                )
 
                 gene_id_candidates[c.transcript_id] = {
                     "method": "derived",

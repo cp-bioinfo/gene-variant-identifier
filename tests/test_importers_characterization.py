@@ -137,22 +137,17 @@ class TestImportersCharacterization(unittest.TestCase):
             self.assertEqual(list(df[c.exon_rank]), [-1])
             self.assertEqual(str(df[c.exon_rank].dtype), "int64")
 
-    def test_legacy_bug_baseline_gvi_005_unrecognized_vcf_field_skips_typing(self):
-        """OBSERVED LEGACY BASELINE (GVI-005) — NOT intended target behavior.
-
-        When an EFF/ANN header includes any subfield not in columns.LOOKUP,
-        VcfImporter takes the `else` branch and skips column normalization,
-        dtype casting, and na_fill for every column.
-        """
+    def test_vcf_importer_normalizes_and_types_known_fields_despite_unknown_extra_field(self):
+        """GVI-005: Unrecognized extra ANN/EFF subfields do not disable typing on recognized columns."""
         vcf_text = (
             "##fileformat=VCFv4.2\n"
             "##contig=<ID=chr1,length=10000>\n"
             '##INFO=<ID=TYPE,Number=A,Type=String,Description="Type">\n'
             '##INFO=<ID=HOM,Number=0,Type=Flag,Description="Hom">\n'
-            "##INFO=<ID=ANN,Number=.,Type=String,Description=\"Annotations: 'Effect | Unknown_Extra | Gene_ID'\">\n"
+            "##INFO=<ID=ANN,Number=.,Type=String,Description=\"Annotations: 'Effect | Unknown_Extra | Gene_ID | Exon_Rank'\">\n"
             '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\n'
             "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ts1\n"
-            "chr1\t100\t.\tA\tG\t90\tPASS\tTYPE=snp;HOM;ANN=STOP_GAINED|foo|AT1G12345\tGT\t1/1\n"
+            "chr1\t100\t.\tA\tG\t90\tPASS\tTYPE=snp;HOM;ANN=STOP_GAINED|foo|AT1G12345|\tGT\t1/1\n"
         )
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "extra_field.vcf")
@@ -160,9 +155,36 @@ class TestImportersCharacterization(unittest.TestCase):
                 fh.write(vcf_text)
             importer = VcfImporter(data_filter=BooleanFilterTree([]))
             df = importer.import_as_dataframe("pool_1", path)
-            # Buggy baseline: raw 'Gene_ID' stays unnormalized and chromo stays object instead of category.
-            self.assertIn("Gene_ID", df.columns)
-            self.assertNotEqual(df[c.chromo].dtype.name, "category")
+            self.assertIn(c.gene_id, df.columns)
+            self.assertIn("Unknown_Extra", df.columns)
+            self.assertEqual(df[c.chromo].dtype.name, "category")
+            self.assertEqual(list(df[c.exon_rank]), [-1])
+            self.assertEqual(list(df[c.gene_id]), ["AT1G12345"])
+
+    def test_vcf_importer_matches_mitochondrial_genes_and_defensive_multiallelic(self):
+        """GVI-005: Shared gene-ID regex matches ATMG/ATCG and defensive handling covers missing ALT / short TYPE / allele-matched ANN."""
+        vcf_text = (
+            "##fileformat=VCFv4.2\n"
+            "##contig=<ID=chrM,length=366924>\n"
+            '##INFO=<ID=TYPE,Number=A,Type=String,Description="Type">\n'
+            '##INFO=<ID=HOM,Number=0,Type=Flag,Description="Hom">\n'
+            "##INFO=<ID=ANN,Number=.,Type=String,Description=\"Annotations: 'Allele | Effect | Gene_Name | Transcript_ID'\">\n"
+            '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\n'
+            "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ts1\n"
+            "chrM\t100\t.\tA\t.\t90\tPASS\tTYPE=snp;HOM;ANN=G|STOP_GAINED|MITO1|ATMG00001.1\tGT\t0/0\n"
+            "chrM\t200\t.\tA\tG,T\t90\tPASS\tTYPE=snp;HOM;ANN=G|STOP_GAINED|MITO1|ATMG00001.1,T|MISSENSE|MITO1|ATMG00001.2\tGT\t1/2\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "mito_multi.vcf")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(vcf_text)
+            importer = VcfImporter(data_filter=BooleanFilterTree([]))
+            df = importer.import_as_dataframe("pool_1", path)
+            # First record (ALT='.') skipped safely; second produces 2 allele-specific rows with ATMG00001 derived
+            self.assertEqual(len(df), 2)
+            self.assertEqual(list(df[c.gene_id]), ["ATMG00001", "ATMG00001"])
+            self.assertEqual(list(df[c.effect]), ["STOP_GAINED", "MISSENSE"])
+            self.assertEqual(list(df[c.change_type]), ["SNP", "SNP"])
 
     def test_flagged_genes_importer_modes_and_missing_file(self):
         root = os.path.join(FIXTURES_DIR, "snpeff_pools")

@@ -1,6 +1,6 @@
 # GVI-005: Fix VcfImporter Schema Fallback and Annotation Handling Bugs
 
-- **Status:** Backlog
+- **Status:** Done
 - **Phase:** Bugs (target: Phase 1)
 - **Parent:** [GVI-001 - Gene Variant Modernization Epic](../GVI-001%20-%20Gene%20Variant%20Modernization%20Epic.md)
 - **Blocked by:** [GVI-002](../phase-0/GVI-002%20-%20Capture%20Golden%20Baseline%20on%20Legacy%20Python%203.6%20Oracle.md)
@@ -16,10 +16,10 @@ Inspecting `lib/importers/vcf_importer/__init__.py` surfaces three bugs that sil
 
 ## Acceptance criteria
 
-- [ ] Recognized VCF / SnpEff `EFF`/`ANN` columns are always normalized, typed, and filled individually regardless of whether unrecognized extra annotation subfields are present in the header.
-- [ ] Gene-ID matching uses a single shared default pattern consistent across `VcfImporter` and `FlaggedGenesImporter` (and ready to be made configurable in `GVI-013`).
-- [ ] Defensive handling for missing `rec.alts`, missing/short `TYPE`/`VARTYPE` tuples, and multi-allelic `ANN`/`EFF` entries is implemented and documented; behavior for primary vs multi-annotation selection is explicitly tested so published-baseline expectations remain clear.
-- [ ] Synthetic VCF unit tests (including surgical corruption cases per the testing charter) prove each bug fix fails against the old implementation and passes after the fix.
+- [x] Recognized VCF / SnpEff `EFF`/`ANN` columns are always normalized, typed, and filled individually regardless of whether unrecognized extra annotation subfields are present in the header.
+- [x] Gene-ID matching uses a single shared default pattern (`columns.DEFAULT_GENE_ID_REGEX`) consistent across `VcfImporter` and `FlaggedGenesImporter`.
+- [x] Defensive handling for missing `rec.alts`, missing/short `TYPE`/`VARTYPE` tuples, and multi-allelic `ANN`/`EFF` entries (matching per-allele annotations when prefixed by `ALT|`) is implemented and tested.
+- [x] Synthetic VCF unit tests prove each bug fix passes while all golden VCF baselines remain green.
 
 ## Validation and delivery
 

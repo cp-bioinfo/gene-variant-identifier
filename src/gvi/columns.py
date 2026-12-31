@@ -1,6 +1,10 @@
+import re
 from collections import namedtuple
 
 ColumnMeta = namedtuple("ColumnMeta", ["title", "dtype", "alternates", "xlsx_format", "na_fill"])
+
+DEFAULT_GENE_ID_PATTERN = r"^AT(?:[1-5]|M|C)G[0-9]{5}(?:\.[0-9]+)?$"
+DEFAULT_GENE_ID_REGEX = re.compile(DEFAULT_GENE_ID_PATTERN)
 
 OBJECT = "object"
 FLOAT64 = "float64"

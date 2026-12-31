@@ -2,7 +2,6 @@ import functools
 import glob
 import logging
 import os
-import re
 
 import pandas as pd
 
@@ -10,7 +9,7 @@ from gvi import columns as c
 
 logger = logging.getLogger(__name__)
 
-GENE_ID_REGEX = re.compile(r"^AT(?:[1-5]|M|C)G[0-9]{5}(?:\.[0-9]+)?$")  # assuming upper & stripped
+GENE_ID_REGEX = c.DEFAULT_GENE_ID_REGEX
 
 
 class FlaggedGenesImporter:
