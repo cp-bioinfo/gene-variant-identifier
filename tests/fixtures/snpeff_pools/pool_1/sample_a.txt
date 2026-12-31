@@ -1,0 +1,9 @@
+# SnpEff version 3.3c (synthetic fixture)
+# Command line: snpEff synthetic
+# Chromo	Position	Reference	Change	Change_type	Homozygous	Quality	Coverage	Warnings	Errors	Gene_ID	Gene_name	Bio_type	Trancript_ID	Exon_ID	Exon_Rank	Effect	Effect_Impact	Functional_Class	old_AA/new_AA	Old_codon/New_codon	Extra_Unmapped
+chr1	1000	A	G	SNP	Hom	95.5	42			AT1G00001	GENE1	protein_coding	AT1G00001.1	EXON1	1	NON_SYNONYMOUS_CODING	MODERATE	MISSENSE	K/E	Aaa/Gaa	ignored_val
+chr1	2000	C	T	SNP	Hom	88.0	30			AT1G00002	GENE2	protein_coding	AT1G00002.1	EXON2	2	STOP_GAINED	HIGH	NONSENSE	Q/*	Caa/Taa	ignored_val
+chr2	3000	G	A	SNP	Hom	75.0	25			AT2G00010	GENE10	protein_coding	AT2G00010.1	EXON1	1	NON_SYNONYMOUS_CODING	MODERATE	MISSENSE	R/Q	cGa/cAa	ignored_val
+chr1	9001	A	T	SNP	Hom	10.0	40			AT1G99991	LOWQUAL	protein_coding	AT1G99991.1	EXON1	1	NON_SYNONYMOUS_CODING	MODERATE	MISSENSE	M/L	Atg/Ttg	ignored_val
+chr1	9002	C	G	SNP	Hom	80.0	3			AT1G99992	LOWCOV	protein_coding	AT1G99992.1	EXON1	1	NON_SYNONYMOUS_CODING	MODERATE	MISSENSE	P/A	Cca/Gca	ignored_val
+chr1	9003	T	C	SNP	Hom	80.0	35			AT1G99993	SYN	protein_coding	AT1G99993.1	EXON1	1	SYNONYMOUS_CODING	LOW	SILENT	L/L	Tta/Cta	ignored_val

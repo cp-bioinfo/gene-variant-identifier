@@ -1,0 +1,36 @@
+Filters:
+  - name: Minimum Quality
+    include:
+      column: qual
+      ge: 30.0
+  - name: Minimum Coverage
+    include:
+      column: cov
+      gt: 5
+  - name: Exclude Synonymous
+    exclude:
+      column: effect
+      eq: SYNONYMOUS_CODING
+  - name: High or Moderate Impact
+    include:
+      or:
+        - column: effect_impact
+          eq: HIGH
+        - column: effect_impact
+          eq: MODERATE
+
+Select Columns:
+  - chromo
+  - pos
+  - ref
+  - change
+  - change_type
+  - hh
+  - gene_id
+  - gene_name
+  - transcript_id
+  - effect
+  - effect_impact
+
+Flagged Genes Path: flagged_genes.xlsx
+Flagged Genes Details: true

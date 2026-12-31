@@ -1,0 +1,13 @@
+##fileformat=VCFv4.2
+##source=synthetic_snpeff_ann_fixture
+##contig=<ID=chr1,length=30427671>
+##contig=<ID=chr2,length=19698289>
+##contig=<ID=chr3,length=23459830>
+##INFO=<ID=VARTYPE,Number=A,Type=String,Description="Variant type">
+##INFO=<ID=HOM,Number=0,Type=Flag,Description="Homozygous variant flag">
+##INFO=<ID=ANN,Number=.,Type=String,Description="Functional annotations: 'Effect | Effect_Impact | Gene_Name | Gene_ID | Transcript_ID | Exon_Rank'">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	vcf_s3
+chr1	1000	.	A	G	91.0	PASS	VARTYPE=snp;HOM;ANN=NON_SYNONYMOUS_CODING|MODERATE|GENE1|AT1G00001|AT1G00001.1|1	GT	1/1
+chr2	3600	.	C	A	80.0	PASS	VARTYPE=snp;HOM;ANN=STOP_GAINED|HIGH|GENE20|AT2G00020|AT2G00020.2|3	GT	1/1
+chr3	5000	.	A	G,T	77.0	PASS	VARTYPE=snp,snp;HOM;ANN=NON_SYNONYMOUS_CODING|MODERATE|GENE30|AT3G00030|AT3G00030.1|1	GT	1/2

@@ -1,0 +1,23 @@
+Filters:
+  - name: Exclude Synonymous
+    exclude:
+      column: effect
+      eq: SYNONYMOUS_CODING
+  - name: Keep SNP Only
+    include:
+      column: change_type
+      eq: SNP
+
+Select Columns:
+  - chromo
+  - pos
+  - ref
+  - change
+  - change_type
+  - hh
+  - gene_id
+  - gene_name
+  - transcript_id
+  - exon_rank
+  - effect
+  - effect_impact

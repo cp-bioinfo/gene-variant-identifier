@@ -1,0 +1,5 @@
+# SnpEff version 3.3c (synthetic fixture)
+# Chromo	Position	Reference	Change	Change_type	Homozygous	Quality	Coverage	Warnings	Errors	Gene_ID	Gene_name	Bio_type	Trancript_ID	Exon_ID	Exon_Rank	Effect	Effect_Impact	Functional_Class	old_AA/new_AA	Old_codon/New_codon
+chr1	2000	C	T	SNP	Hom	91.0	28			AT1G00002	GENE2	protein_coding	AT1G00002.1	EXON2	2	STOP_GAINED	HIGH	NONSENSE	Q/*	Caa/Taa
+chr3	4500	G	T	SNP	Het	65.0	18			AT3G12345	FLAG1	protein_coding	AT3G12345.1	EXON3	3	NON_SYNONYMOUS_CODING	MODERATE	MISSENSE	V/L	Gtt/Ttt
+chr4	5000	A	G	SNP	Het	55.0	22			AT4G00050	GENE50	protein_coding	AT4G00050.1	EXON1	1	INTERGENIC	MODIFIER	NONE		

@@ -1,6 +1,6 @@
 # GVI-001: Gene Variant Identifier Modernization Initiative
 
-- **Status:** In Progress (Planning complete; Phase 0 ready to start)
+- **Status:** In Progress (Phase 0 complete; Phase 1 ready to start)
 - **Delivery model:** Commit-level progression (plan-then-act narrative in git history; standalone commit(s) per ticket)
 
 ## Motivation and expected outcome
@@ -27,15 +27,15 @@ Gene Variant Identifier was originally written against Python 3.6, pandas 0.23.4
 - [x] Flesh out modernization ticket hierarchy and standalone bug tickets (Task 1)
 
 ### Phase 0 — Golden Baseline & Safety Net
-- [ ] [GVI-002: Capture Golden Baseline on Legacy Python 3.6 Oracle](phase-0/GVI-002%20-%20Capture%20Golden%20Baseline%20on%20Legacy%20Python%203.6%20Oracle.md) — **Ready** (`blocks` all bug fixes and Phase 1 runtime work)
+- [x] [GVI-002: Capture Golden Baseline on Legacy Python 3.6 Oracle](phase-0/GVI-002%20-%20Capture%20Golden%20Baseline%20on%20Legacy%20Python%203.6%20Oracle.md) — **Done**
 
-### Standalone Bug Tickets (each blocked by `GVI-002`)
-- [ ] [GVI-003: Fix BooleanFilterTree Exclude De Morgan Logic and Implement NOT](bugs/GVI-003%20-%20Fix%20BooleanFilterTree%20Exclude%20De%20Morgan%20Logic%20and%20Implement%20NOT.md) — **Backlog** (`relates to` `GVI-012`)
-- [ ] [GVI-004: Fix XlsxExporter Autofilter Off-by-One and Sheet Name Truncation](bugs/GVI-004%20-%20Fix%20XlsxExporter%20Autofilter%20Off-by-One%20and%20Sheet%20Name%20Truncation.md) — **Backlog** (`blocks` `GVI-013`)
-- [ ] [GVI-005: Fix VcfImporter Schema Fallback and Annotation Handling Bugs](bugs/GVI-005%20-%20Fix%20VcfImporter%20Schema%20Fallback%20and%20Annotation%20Handling%20Bugs.md) — **Backlog** (`blocks` `GVI-013`, `GVI-021`)
-- [ ] [GVI-006: Fix Unsigned Integer Sentinel Overflow Under NumPy 2](bugs/GVI-006%20-%20Fix%20Unsigned%20Integer%20Sentinel%20Overflow%20Under%20NumPy%202.md) — **Backlog** (`blocks` `GVI-011`)
-- [ ] [GVI-007: Fix Candidate Gene HH Ratio Unobserved Category Handling](bugs/GVI-007%20-%20Fix%20Candidate%20Gene%20HH%20Ratio%20Unobserved%20Category%20Handling.md) — **Backlog** (`blocks` `GVI-011`)
-- [ ] [GVI-008: Fix File Handle Leaks and Python 3.12 Syntax Warnings](bugs/GVI-008%20-%20Fix%20File%20Handle%20Leaks%20and%20Python%203.12%20Syntax%20Warnings.md) — **Backlog** (`blocks` `GVI-011`)
+### Standalone Bug Tickets (unblocked by `GVI-002`)
+- [ ] [GVI-003: Fix BooleanFilterTree Exclude De Morgan Logic and Implement NOT](bugs/GVI-003%20-%20Fix%20BooleanFilterTree%20Exclude%20De%20Morgan%20Logic%20and%20Implement%20NOT.md) — **Ready** (`relates to` `GVI-012`)
+- [ ] [GVI-004: Fix XlsxExporter Autofilter Off-by-One and Sheet Name Truncation](bugs/GVI-004%20-%20Fix%20XlsxExporter%20Autofilter%20Off-by-One%20and%20Sheet%20Name%20Truncation.md) — **Ready** (`blocks` `GVI-013`)
+- [ ] [GVI-005: Fix VcfImporter Schema Fallback and Annotation Handling Bugs](bugs/GVI-005%20-%20Fix%20VcfImporter%20Schema%20Fallback%20and%20Annotation%20Handling%20Bugs.md) — **Ready** (`blocks` `GVI-013`, `GVI-021`)
+- [ ] [GVI-006: Fix Unsigned Integer Sentinel Overflow Under NumPy 2](bugs/GVI-006%20-%20Fix%20Unsigned%20Integer%20Sentinel%20Overflow%20Under%20NumPy%202.md) — **Ready** (`blocks` `GVI-011`)
+- [ ] [GVI-007: Fix Candidate Gene HH Ratio Unobserved Category Handling](bugs/GVI-007%20-%20Fix%20Candidate%20Gene%20HH%20Ratio%20Unobserved%20Category%20Handling.md) — **Ready** (`blocks` `GVI-011`)
+- [ ] [GVI-008: Fix File Handle Leaks and Python 3.12 Syntax Warnings](bugs/GVI-008%20-%20Fix%20File%20Handle%20Leaks%20and%20Python%203.12%20Syntax%20Warnings.md) — **Ready** (`blocks` `GVI-011`)
 
 ### Phase 1 — Modern Python/Pandas Core, Packaging & CLI
 - [ ] [GVI-010: Adopt Modern Python Packaging, `src/` Layout, `uv`, and CI](phase-1/GVI-010%20-%20Adopt%20Modern%20Python%20Packaging,%20src%20Layout,%20uv,%20and%20CI.md) — **Ready**

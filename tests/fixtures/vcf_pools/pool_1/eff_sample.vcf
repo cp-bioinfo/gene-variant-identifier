@@ -1,0 +1,13 @@
+##fileformat=VCFv4.2
+##source=synthetic_snpeff_eff_fixture
+##contig=<ID=1,length=30427671>
+##contig=<ID=chr2,length=19698289>
+##INFO=<ID=TYPE,Number=A,Type=String,Description="The type of allele, either snp, mnp, ins, del, or complex.">
+##INFO=<ID=HOM,Number=0,Type=Flag,Description="Homozygous variant flag">
+##INFO=<ID=EFF,Number=.,Type=String,Description="Predicted effects for this variant. Format: 'Effect ( Effect_Impact | Functional_Class | Codon_Change | Amino_Acid_change | Gene_Name | Transcript_BioType | Gene_Coding | Transcript_ID | Exon_Rank )'">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	vcf_s1	vcf_s2
+1	1000	.	A	G	95.0	PASS	TYPE=snp;HOM;EFF=NON_SYNONYMOUS_CODING(MODERATE|MISSENSE|Aaa/Gaa|K/E|GENE1|protein_coding|CODING|AT1G00001.1|1)	GT	1/1	1/1
+1	2500	.	C	T	88.0	PASS	TYPE=snp;HOM;EFF=STOP_GAINED(HIGH|NONSENSE|Caa/Taa|Q/*|GENE2|protein_coding|CODING|AT1G00002.1|2)	GT	1/1	1/1
+chr2	3100	.	G	A	72.0	PASS	TYPE=snp;EFF=NON_SYNONYMOUS_CODING(MODERATE|MISSENSE|cGa/cAa|R/Q|GENE20|protein_coding|CODING|AT2G00020.1|1)	GT	0/1	0/1
+chr2	9900	.	T	C	60.0	PASS	TYPE=snp;HOM;EFF=SYNONYMOUS_CODING(LOW|SILENT|Tta/Cta|L/L|GENE99|protein_coding|CODING|AT2G00099.1|1)	GT	1/1	1/1
