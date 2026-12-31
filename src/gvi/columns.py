@@ -4,7 +4,8 @@ ColumnMeta = namedtuple('Column', ['title', 'dtype', 'alternates', 'xlsx_format'
 
 OBJECT = 'object'
 FLOAT64 = 'float64'
-UINT64 = 'uint64'
+INT64 = 'int64'
+UINT64 = INT64  # Backward-compatible alias; signed int64 safely holds -1 sentinels under NumPy 2 (NEP 50)
 CATEGORY = 'category'
 
 chromo = 'chromo'
@@ -49,7 +50,8 @@ hom = 'Hom'  # TODO: make expected value configurable
 # These are needed to "fillna" - otherwise df.pivot_table drops all rows with any NaN/None in the index.
 # Note - this means any rows with missing CATEGORY columns may get dropped :(
 OBJECT_DEFAULT = ''
-UINT64_DEFAULT = -1
+INT64_DEFAULT = -1
+UINT64_DEFAULT = INT64_DEFAULT
 FLOAT64_DEFAULT = -1.0
 
 COLUMNS = {

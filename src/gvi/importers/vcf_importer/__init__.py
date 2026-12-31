@@ -151,9 +151,14 @@ class VcfImporter(object):
                         if default is not None:
                             defaults[col] = default
 
-                    df: pd.DataFrame = pd.DataFrame(row_gen(), columns=columns).astype(dtype)
-
-                    df.fillna(defaults, inplace=True)
+                    df = pd.DataFrame(row_gen(), columns=columns)
+                    for col, default in defaults.items():
+                        col_dtype = dtype[col]
+                        if col_dtype in (c.INT64, c.FLOAT64):
+                            df[col] = pd.to_numeric(df[col], errors='coerce').fillna(default)
+                        else:
+                            df[col] = df[col].fillna(default)
+                    df = df.astype(dtype)
                 else:
                     df = pd.DataFrame(row_gen(), columns=raw_columns)
             finally:

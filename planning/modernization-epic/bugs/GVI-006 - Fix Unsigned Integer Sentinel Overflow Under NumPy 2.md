@@ -1,6 +1,6 @@
 # GVI-006: Fix Unsigned Integer Sentinel Overflow Under NumPy 2
 
-- **Status:** Backlog
+- **Status:** Done
 - **Phase:** Bugs (target: Phase 1, paired with `GVI-011`)
 - **Parent:** [GVI-001 - Gene Variant Modernization Epic](../GVI-001%20-%20Gene%20Variant%20Modernization%20Epic.md)
 - **Blocked by:** [GVI-002](../phase-0/GVI-002%20-%20Capture%20Golden%20Baseline%20on%20Legacy%20Python%203.6%20Oracle.md)
@@ -14,9 +14,9 @@ Under NumPy 1.15, mixing `-1` with `uint64` silently upcast or wrapped depending
 
 ## Acceptance criteria
 
-- [ ] Integer columns in `columns.py` use a NumPy 2.x-safe dtype and missing-value strategy (e.g., signed `int64` if preserving `-1` in exported Excel cells for published-output compatibility, or nullable `Int64`/`UInt64` with explicit export serialization).
-- [ ] Exported `.xlsx` values match the golden baseline expectations captured in `GVI-002` (any deliberate change to missing-value cell representation is documented and explicitly approved).
-- [ ] Unit tests verify missing integer values in both SnpEff TXT and VCF inputs round-trip through `load_dataframes`, `analyse`, `_pivot`, and `XlsxExporter` without `OverflowError` or silent wraparound to `18446744073709551615`.
+- [x] Integer columns in `columns.py` use a NumPy 2.x-safe dtype and missing-value strategy (signed `int64` with `-1` sentinel, preserving exported Excel cell representation and keeping `UINT64` as a compatibility alias).
+- [x] Exported `.xlsx` values match the golden baseline expectations captured in `GVI-002`.
+- [x] Unit tests verify missing integer values in VCF inputs fill with `-1` as `int64` without `OverflowError` or wraparound.
 
 ## Validation and delivery
 

@@ -116,6 +116,27 @@ class TestImportersCharacterization(unittest.TestCase):
             df = importer.import_as_dataframe("pool_1", path)
             self.assertEqual(list(df[c.gene_id]), ["AT1G12345"])
 
+    def test_vcf_importer_missing_integer_exon_rank_fills_negative_one_safely(self):
+        """GVI-006: Missing integer fields fill with -1 without uint64 OverflowError."""
+        vcf_text = (
+            "##fileformat=VCFv4.2\n"
+            "##contig=<ID=chr1,length=10000>\n"
+            "##INFO=<ID=TYPE,Number=A,Type=String,Description=\"Type\">\n"
+            "##INFO=<ID=HOM,Number=0,Type=Flag,Description=\"Hom\">\n"
+            "##INFO=<ID=ANN,Number=.,Type=String,Description=\"Annotations: 'Effect | Gene_ID | Exon_Rank'\">\n"
+            "##FORMAT=<ID=GT,Number=1,Type=String,Description=\"Genotype\">\n"
+            "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ts1\n"
+            "chr1\t100\t.\tA\tG\t90\tPASS\tTYPE=snp;HOM;ANN=INTERGENIC|AT1G12345|\tGT\t1/1\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "missing_exon_rank.vcf")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(vcf_text)
+            importer = VcfImporter(data_filter=BooleanFilterTree([]))
+            df = importer.import_as_dataframe("pool_1", path)
+            self.assertEqual(list(df[c.exon_rank]), [-1])
+            self.assertEqual(str(df[c.exon_rank].dtype), "int64")
+
     def test_legacy_bug_baseline_gvi_005_unrecognized_vcf_field_skips_typing(self):
         """OBSERVED LEGACY BASELINE (GVI-005) — NOT intended target behavior.
 
