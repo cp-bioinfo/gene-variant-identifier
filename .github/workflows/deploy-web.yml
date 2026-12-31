@@ -1,15 +1,19 @@
-# Manual static deployment workflow for the 100% browser-local GVI web app (GitHub Pages).
-# Strictly manual (`workflow_dispatch`) so nothing deploys publicly until you explicitly
-# enable GitHub Pages and trigger a release build. Zero backend server is deployed.
-name: Deploy Static Web App (Manual)
+# Deploys the 100% browser-local GVI web app & offline macOS PWA to GitHub Pages.
+# Zero backend server is deployed; all genomic processing stays inside the user's browser.
+name: Deploy Static Web App (GitHub Pages)
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/deploy-web.yml"
   workflow_dispatch:
     inputs:
       base_path:
-        description: "Base URL path (use '/gene-variant-identifier/' for GitHub Pages project site or '/' for custom domain)"
-        required: true
-        default: "/gene-variant-identifier/"
+        description: "Optional base URL path override (defaults to the GitHub Pages project path)"
+        required: false
+        default: ""
         type: string
 
 permissions:
@@ -24,32 +28,40 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: web
     steps:
       - uses: actions/checkout@v4
+      - name: Configure GitHub Pages metadata
+        id: pages
+        uses: actions/configure-pages@v5
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
           cache-dependency-path: web/package-lock.json
       - name: Install web dependencies cleanly
+        working-directory: web
         run: npm ci --ignore-scripts
       - name: TypeScript typecheck
+        working-directory: web
         run: npm run typecheck
-      - name: Run Vitest golden parity, security, and benchmark suite
+      - name: Run Vitest parity, security, and benchmark suite
+        working-directory: web
         run: npm test
       - name: Build static PWA bundle
+        working-directory: web
         env:
-          VITE_BASE_PATH: ${{ inputs.base_path }}
+          VITE_BASE_PATH: ${{ inputs.base_path || steps.pages.outputs.base_path || '/gene-variant-identifier/' }}
+          VITE_STRICT_META_CSP: "1"
         run: npm run build
-      - name: Verify zero external URLs and CSP overrides in built bundle
+      - name: Verify zero external URLs and CSP enforcement in built bundle
+        working-directory: web
         run: |
           if grep -E 'https?://' dist/index.html; then
             echo "ERROR: External URL found in web/dist/index.html"
             exit 1
           fi
+          grep -q "Content-Security-Policy" dist/index.html
+          grep -q "connect-src 'none'" dist/index.html
           grep -q "! Content-Security-Policy" dist/_headers
           grep -q "connect-src 'none'" dist/_headers
       - name: Upload static Pages artifact

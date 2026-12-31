@@ -3,16 +3,17 @@
  */
 
 const CACHE_NAME = "gvi-app-shell-v0.2.0";
-// Populated at build time by vite.config.ts with all hashed /assets/* JS, CSS, and Worker chunks
+// Populated at build time by vite.config.ts to support both root (/) and subpath (/repo/) hosting
+const BASE_URL = "/";
 const PRECACHE_ASSETS = [];
 const APP_SHELL = [
-  "/",
-  "/index.html",
-  "/manifest.webmanifest",
-  "/icon.svg",
-  "/icon-180.png",
-  "/icon-192.png",
-  "/icon-512.png",
+  BASE_URL,
+  `${BASE_URL}index.html`,
+  `${BASE_URL}manifest.webmanifest`,
+  `${BASE_URL}icon.svg`,
+  `${BASE_URL}icon-180.png`,
+  `${BASE_URL}icon-192.png`,
+  `${BASE_URL}icon-512.png`,
   ...PRECACHE_ASSETS,
 ];
 
@@ -55,7 +56,11 @@ self.addEventListener("fetch", (event) => {
           }
           return resp;
         })
-        .catch(() => caches.match("/index.html").then((r) => r ?? caches.match("/"))),
+        .catch(() =>
+          caches
+            .match(`${BASE_URL}index.html`)
+            .then((r) => r ?? caches.match(BASE_URL)),
+        ),
     );
     return;
   }

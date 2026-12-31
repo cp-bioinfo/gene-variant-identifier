@@ -207,7 +207,7 @@ Workspace `gene_variant_identifier.yaml` files containing `Filters`, `Select Col
 
 ## Local web app, offline macOS app & `gvi-serve`
 
-For interactive exploration or sharing with wet-lab collaborators, `web/` provides a zero-backend browser workspace that runs 100% locally with no server upload (`Content-Security-Policy: ... connect-src 'none'`):
+For interactive exploration or sharing with wet-lab collaborators, use the hosted browser-only PWA at **[cp-bioinfo.github.io/gene-variant-identifier](https://cp-bioinfo.github.io/gene-variant-identifier/)** or run `web/` locally. Everything executes 100% inside the browser with zero server upload (`Content-Security-Policy: ... connect-src 'none'`):
 
 ```bash
 cd web

@@ -11,16 +11,31 @@ function normalizeBasePath(raw: string | undefined): string {
 }
 
 const BASE_PATH = normalizeBasePath(process.env.VITE_BASE_PATH);
+const STRICT_META_CSP = process.env.VITE_STRICT_META_CSP === "1";
+
+const STATIC_META_CSP =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+  "img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'none'; " +
+  "object-src 'none'; base-uri 'none'; form-action 'none'";
 
 /**
  * Inject every built hashed asset under `dist/assets/` into `dist/sw.js` so the
  * offline macOS PWA pre-caches the Web Worker and lazy ExcelJS chunks on install
  * (eliminating cold-offline gaps without external SW plugin dependencies).
+ * When `VITE_STRICT_META_CSP=1` (e.g. GitHub Pages, which ignores `_headers`),
+ * also injects a strict zero-egress `<meta http-equiv="Content-Security-Policy">`.
  */
 function injectSwPrecacheManifest(): Plugin {
   return {
     name: "gvi-sw-precache-manifest",
     apply: "build",
+    transformIndexHtml(html) {
+      if (!STRICT_META_CSP) return html;
+      return html.replace(
+        "<meta charset=\"UTF-8\" />",
+        `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${STATIC_META_CSP}" />`,
+      );
+    },
     closeBundle() {
       const distDir = path.resolve(import.meta.dirname, "dist");
       const swPath = path.join(distDir, "sw.js");
@@ -43,6 +58,10 @@ function injectSwPrecacheManifest(): Plugin {
       sw = sw.replace(
         'const CACHE_NAME = "gvi-app-shell-v0.2.0";',
         `const CACHE_NAME = "gvi-app-shell-v0.2.0-${buildHash}";`,
+      );
+      sw = sw.replace(
+        'const BASE_URL = "/";',
+        `const BASE_URL = ${JSON.stringify(BASE_PATH)};`,
       );
       sw = sw.replace(
         "const PRECACHE_ASSETS = [];",
