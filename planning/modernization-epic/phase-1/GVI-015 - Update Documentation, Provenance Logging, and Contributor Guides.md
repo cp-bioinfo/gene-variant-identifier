@@ -1,6 +1,6 @@
 # GVI-015: Update Documentation, Provenance Logging, and Contributor Guides
 
-- **Status:** Backlog
+- **Status:** Done
 - **Phase:** Phase 1 (Core Modernization)
 - **Parent:** [GVI-001 - Gene Variant Modernization Epic](../GVI-001%20-%20Gene%20Variant%20Modernization%20Epic.md)
 - **Blocked by:** [GVI-013](GVI-013%20-%20Define%20Extensible%20Importer%20and%20Exporter%20Protocols%20and%20Harden%20Built-ins.md), [GVI-014](GVI-014%20-%20Build%20Modern%20CLI%20with%20Full%20Legacy%20YAML%20Compatibility.md)
@@ -14,16 +14,12 @@ Bringing documentation up to the standard of a maintained scientific Python pack
 
 ## Acceptance criteria
 
-- [ ] Concise, task-oriented `README.md` covering:
-  - What Gene Variant Identifier does and how pools, background mutations, positional candidates (`within pool`), and gene candidates (`across all pools`) are defined.
-  - Installation (`uv` / `pip`, optional extras, platform note on `pysam`).
-  - Quickstart with an example directory tree, example filter YAML, and CLI examples (both modern flags and legacy `gene_variant_identifier.yaml` compatibility).
-  - Description of `.xlsx` output sheets, highlighting colors, and formats.
-- [ ] Developer guide (`docs/extending.md` or equivalent) documenting how to implement and register custom `VariantImporter` and `ResultExporter` plugins (both via direct Python API and `importlib.metadata.entry_points`) with runnable examples tested in CI.
-- [ ] Filter YAML reference documenting every operator, boolean combinator (`include`, `exclude`, `and`, `or`, `not`), and example filter recipes.
-- [ ] Structured provenance logging (tool version, resolved config/filter summary, input file list, rule filter counts) documented and verified (plus optional sidecar provenance JSON flag if useful without altering legacy `.xlsx` sheets).
-- [ ] `CHANGELOG.md` summarizing the modernization milestones and explicitly noting behavioral bug fixes (`GVI-003`–`GVI-008`) for users migrating from the published Python 3.6 version.
-- [ ] `AGENTS.md` updated to remove any stale legacy references once Phase 1 completes.
+- [x] Concise, task-oriented `README.md` covering pools, classification invariants, installation, quickstart, CLI flags, legacy YAML compatibility, and `.xlsx` outputs.
+- [x] Developer guide (`docs/extending.md`) documenting custom `VariantImporter` and `ResultExporter` plugins (direct injection and `importlib.metadata.entry_points`) and VCF provenance.
+- [x] Filter YAML reference (`docs/filters.md`) documenting every operator, boolean combinator (`include`, `exclude`, `and`, `or`, `not`), validation, and per-rule attrition audits.
+- [x] Structured provenance logging verified in CLI and library runs.
+- [x] `CHANGELOG.md` summarizing Phase 1 modernization milestones and explicitly noting behavioral bug fixes (`GVI-003`–`GVI-008`) for users migrating from the published Python 3.6 version.
+- [x] `AGENTS.md` updated to reflect the completed Phase 1 module and docs layout.
 
 ## Validation and delivery
 

@@ -17,10 +17,11 @@
 
 | Working on | Start with |
 |---|---|
-| Core pipeline & domain logic | `src/gvi/gene_variant_identifier.py`, `src/gvi/columns.py`, `src/gvi/utils.py` |
-| Filters, importers, exporters | `src/gvi/filters/`, `src/gvi/importers/`, `src/gvi/exporters/` |
-| CLI & legacy entry point | `gene_variant_identifier.py`, `lib/__init__.py` (compat shim) |
+| Core pipeline & pure analysis | `src/gvi/gene_variant_identifier.py`, `src/gvi/analysis.py`, `src/gvi/columns.py`, `src/gvi/utils.py` |
+| Filters, importers, exporters, plugins | `src/gvi/filters/`, `src/gvi/importers/`, `src/gvi/exporters/`, `src/gvi/protocols.py`, `src/gvi/registry.py` |
+| CLI & legacy entry point | `src/gvi/cli.py`, `gene_variant_identifier.py`, `lib/__init__.py` (compat shim) |
 | Characterization & unit tests | `tests/`, `tests/fixtures/`, `tests/golden/` |
+| User & contributor docs | `README.md`, `docs/filters.md`, `docs/extending.md`, `CHANGELOG.md` |
 | Modernization roadmap & tickets | `planning/modernization-epic/GVI-001 - Gene Variant Modernization Epic.md` |
 | Environment, CI & build | `pyproject.toml`, `uv.lock`, `Makefile`, `.github/workflows/ci.yml` |
 

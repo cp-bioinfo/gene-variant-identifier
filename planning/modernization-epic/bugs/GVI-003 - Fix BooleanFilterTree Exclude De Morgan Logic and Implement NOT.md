@@ -21,7 +21,7 @@ Fixing boolean negation makes compound `exclude` rules and explicit `not` expres
 - [x] `exclude` correctly negates arbitrary nested `and`, `or`, `not`, and leaf predicates (evaluating `~predicate(df)` consistently at every nesting depth).
 - [x] `not` is implemented as a valid unary boolean node in filter trees.
 - [x] Leaf operators and compound combinations have unit tests proving both sides of every boundary (`include` vs `exclude`, nested `and`/`or`/`not`, single-child groups, empty DataFrame).
-- [ ] Release notes / changelog call out this behavioral fix explicitly in case any legacy YAML relied on an `exclude: {or: [...]}` or `exclude: {and: [...]}` rule (tracked in `GVI-015`).
+- [x] Release notes / changelog call out this behavioral fix explicitly in `CHANGELOG.md`.
 
 ## Validation and delivery
 
