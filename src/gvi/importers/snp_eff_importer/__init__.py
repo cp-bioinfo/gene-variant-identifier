@@ -1,16 +1,19 @@
+from __future__ import annotations
+
 import logging
 import os
 import re
 import time
+from collections.abc import Sequence
 
 import pandas as pd
 
 from gvi import columns as c
+from gvi.filters import BooleanFilterTree
 
 logger = logging.getLogger(__name__)
 
 EXTENSION = "snpeff"
-
 EXTENSION_RE = re.compile(r"^(.*)\." + EXTENSION + r"$", re.I)
 
 COMMENT_START = "# "
@@ -19,12 +22,16 @@ HEADER_SEP = "\t"
 
 
 class SnpEffImporter:
-    def __init__(self, data_filter=None, select=None):
+    def __init__(
+        self,
+        data_filter: BooleanFilterTree | None = None,
+        select: Sequence[str] | None = None,
+    ) -> None:
         self._filter = data_filter
-        self._select = select
+        self._select = list(select) if select is not None else None
 
     @classmethod
-    def can_load(cls, filename):
+    def can_load(cls, filename: str) -> bool:
         try:
             normalized_columns, *_ = cls.extract_columns(filename)
             if not normalized_columns:
@@ -38,7 +45,7 @@ class SnpEffImporter:
         except StopIteration:
             return False
 
-    def import_as_dataframe(self, pool_dir, filename):
+    def import_as_dataframe(self, pool_dir: str, filename: str) -> pd.DataFrame | None:
         t0 = time.perf_counter()
         sample_name = self.extract_sample_name(filename)
 
@@ -59,7 +66,9 @@ class SnpEffImporter:
             df[col] = df[col].astype(c.COLUMNS[col].dtype)
 
         if self._filter is not None:
-            df = self._filter.apply(df)
+            filtered = self._filter.apply(df)
+            assert filtered is not None
+            df = filtered
 
         if self._select:
             df = df[[*self._select, *to_add.keys()]].copy()
@@ -74,42 +83,36 @@ class SnpEffImporter:
         logger.info("snpeff import of %s took %.1f ms", filename, elapsed_ms)
         return df
 
-    def read_snp_txt(self, filename):
+    def read_snp_txt(self, filename: str) -> pd.DataFrame:
         columns, use_columns, dtypes = self.extract_columns(filename)
-
-        kwargs = {
-            "comment": "#",
-            "header": None,
-            "names": columns,
-            "dtype": dtypes,
-            "usecols": use_columns,
-            "sep": "\t",
-            "keep_default_na": False,
-        }
-
-        return pd.read_csv(filename, **kwargs)
+        return pd.read_csv(
+            filename,
+            comment="#",
+            header=None,
+            names=columns,
+            dtype=dtypes,
+            usecols=use_columns,
+            sep="\t",
+            keep_default_na=False,
+        )
 
     @staticmethod
-    def extract_columns(filename):
-        def _get_columns_line(s):
+    def extract_columns(filename: str) -> tuple[list[str | None], list[str], dict[str, str]]:
+        def _get_columns_line(s: str) -> bool:
             return s.startswith(HEADER_START)
 
-        with open(filename) as file:
+        with open(filename, encoding="utf-8") as file:
             try:
                 raw_column_str = next(filter(_get_columns_line, file))
             except StopIteration:
                 raise StopIteration("Unable to parse snpEff header") from None
 
             raw_columns = raw_column_str[len(COMMENT_START) :].strip().split(HEADER_SEP)
-
             normalized_columns = c.normalize(raw_columns)
-
             use_columns = [col for col in normalized_columns if col is not None]
-
             dtypes = {col: c.COLUMNS[col].dtype for col in use_columns}
-
             return normalized_columns, use_columns, dtypes
 
     @staticmethod
-    def extract_sample_name(filename):
+    def extract_sample_name(filename: str) -> str:
         return os.path.splitext(os.path.basename(filename))[0]

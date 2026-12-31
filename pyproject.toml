@@ -88,6 +88,7 @@ ignore = ["E501"]
 python_version = "3.12"
 mypy_path = "src"
 packages = ["gvi"]
+check_untyped_defs = true
 warn_unused_configs = true
 warn_redundant_casts = true
 warn_unused_ignores = true

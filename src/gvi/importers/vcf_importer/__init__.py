@@ -1,12 +1,17 @@
+from __future__ import annotations
+
 import contextlib
 import logging
 import re
 import time
+from collections.abc import Sequence
+from typing import Any
 
 import pandas as pd
 from pysam import VariantFile
 
 from gvi import columns as c
+from gvi.filters import BooleanFilterTree
 from gvi.protocols import VcfSourceProvenance
 
 logger = logging.getLogger(__name__)
@@ -20,14 +25,16 @@ gene_id_regex = c.DEFAULT_GENE_ID_REGEX
 class VcfImporter:
     def __init__(
         self,
-        data_filter=None,
-        select=None,
+        data_filter: BooleanFilterTree | None = None,
+        select: Sequence[str] | None = None,
         gene_id_pattern: str | re.Pattern[str] | None = gene_id_regex,
-    ):
+    ) -> None:
         self._filter = data_filter
-        self._select = select
+        self._select = list(select) if select is not None else None
         if isinstance(gene_id_pattern, str):
-            self._gene_id_regex = re.compile(gene_id_pattern) if gene_id_pattern else None
+            self._gene_id_regex: re.Pattern[str] | None = (
+                re.compile(gene_id_pattern) if gene_id_pattern else None
+            )
         else:
             self._gene_id_regex = gene_id_pattern
         self.provenance: list[VcfSourceProvenance] = []
@@ -49,7 +56,7 @@ class VcfImporter:
         )
 
     @classmethod
-    def can_load(cls, filename):
+    def can_load(cls, filename: str) -> bool:
         vcf_in = None
         # noinspection PyBroadException
         try:
@@ -67,7 +74,7 @@ class VcfImporter:
                     vcf_in.close()
         return True
 
-    def import_as_dataframe(self, pool_dir, filename):
+    def import_as_dataframe(self, pool_dir: str, filename: str) -> pd.DataFrame | None:
         t0 = time.perf_counter()
         vcf_in = VariantFile(filename)
         try:
@@ -107,7 +114,7 @@ class VcfImporter:
                 logger.warning("cannot find snpEff effects in vcf file, skipping: %s", filename)
                 return None
 
-            desc = eff_info.description
+            desc = eff_info.description or ""
             desc_match = info_list_regex.match(desc)
 
             if not desc_match:
@@ -158,6 +165,8 @@ class VcfImporter:
                 if idx < len(raw_types):
                     return str(raw_types[idx]).upper()
                 return str(raw_types[-1]).upper() if raw_types else "UNKNOWN"
+
+            assert eff_info_key is not None
 
             def row_gen():
                 for rec in vcf_in:
@@ -215,7 +224,7 @@ class VcfImporter:
         self.provenance.append(source_provenance)
 
         if c.gene_id not in df.columns:
-            gene_id_candidates = {}
+            gene_id_candidates: dict[str, dict[str, Any]] = {}
             pattern = self._gene_id_regex
 
             if c.gene_name in df.columns:
@@ -270,7 +279,9 @@ class VcfImporter:
         if df.empty:
             logger.warning("vcf file empty: %s", filename)
         elif self._filter is not None:
-            df = self._filter.apply(df)
+            filtered = self._filter.apply(df)
+            assert filtered is not None
+            df = filtered
             if df.empty:
                 logger.warning("config filter removes all incoming rows: %s", filename)
 

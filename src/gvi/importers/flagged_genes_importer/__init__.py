@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 import functools
 import glob
 import logging
 import os
 import re
+from collections.abc import Sequence
 
 import pandas as pd
 
@@ -16,27 +19,31 @@ GENE_ID_REGEX = c.DEFAULT_GENE_ID_REGEX
 class FlaggedGenesImporter:
     def __init__(
         self,
-        path=None,
-        filename=None,
-        details=False,
+        path: str | Sequence[str] | None = None,
+        filename: str | None = None,
+        details: bool = False,
         gene_id_pattern: str | re.Pattern[str] | None = GENE_ID_REGEX,
-    ):
-        self.absolute_path = None
+    ) -> None:
+        self.absolute_path: str | None = None
         if isinstance(gene_id_pattern, str):
-            self.gene_id_regex = re.compile(gene_id_pattern) if gene_id_pattern else None
+            self.gene_id_regex: re.Pattern[str] | None = (
+                re.compile(gene_id_pattern) if gene_id_pattern else None
+            )
         else:
             self.gene_id_regex = gene_id_pattern
 
+        self.details = details
         if filename is None:
             return
 
         if path is None:
-            path = []
-        elif not isinstance(path, list) and not isinstance(path, tuple):
-            path = [path]
+            parts: list[str] = []
+        elif isinstance(path, str):
+            parts = [path]
+        else:
+            parts = list(path)
 
-        relative_path = os.path.join(*path, filename)
-
+        relative_path = os.path.join(*parts, filename)
         matching_files = glob.glob(os.path.abspath(relative_path))
 
         if matching_files:
@@ -44,9 +51,7 @@ class FlaggedGenesImporter:
         else:
             logger.warning("unable to locate specified flagged genes file: %s", relative_path)
 
-        self.details = details
-
-    def load(self):
+    def load(self) -> pd.DataFrame | None:
         if not self.absolute_path:
             return None
 
