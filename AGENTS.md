@@ -1,8 +1,6 @@
 # Working in This Repository
 
-<!-- Replace this brief description with a 1-2 sentence summary of what this repository builds. -->
-These instructions guide changes to the current system; they do not prescribe its
-eventual architecture. Keep the next contribution easier, not just this diff smaller.
+**Gene Variant Identifier** compares multiple pools of genetic variants (from SnpEff TXT or SnpEff-annotated VCF inputs) to filter out background mutations and identify candidate positional and gene-level mutations, exporting formatted `.xlsx` reports. This repository is published-research software undergoing staged modernization from Python 3.6 / pandas 0.23 to modern Python and pandas while preserving userspace behavior. These instructions guide changes to the current system; they do not prescribe its eventual architecture. Keep the next contribution easier, not just this diff smaller.
 
 ## Start here
 
@@ -17,13 +15,13 @@ eventual architecture. Keep the next contribution easier, not just this diff sma
 6. For a code review, follow the
    [review-change skill](.agents/skills/review-change/SKILL.md).
 
-<!-- Customize this navigation table for your repository, or remove it for single-package repos. -->
 | Working on | Start with |
 |---|---|
-| Core library / domain logic | `src/` and its unit tests |
-| API / persistence | Service entry points, schema/migrations, and integration tests |
-| CLI / scripts | Entry points, argument parsing, and end-to-end CLI tests |
-| Build, lint, or CI | `pyproject.toml`, `Makefile*`, and `.github/workflows/` |
+| Core pipeline & domain logic | `lib/gene_variant_identifier.py`, `lib/columns.py`, `lib/utils.py` |
+| Filters, importers, exporters | `lib/filters/`, `lib/importers/`, `lib/exporters/` |
+| CLI & GUI entry point | `gene_variant_identifier.py` |
+| Modernization roadmap & tickets | `planning/modernization-epic/GVI-001 - Gene Variant Modernization Epic.md` |
+| Environment & dependencies | `Makefile`, `requirements.txt`, `requirements.frozen.txt` (update when `pyproject.toml` lands) |
 
 ## Make bounded changes
 
