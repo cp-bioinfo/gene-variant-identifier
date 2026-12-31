@@ -148,6 +148,57 @@ class TestAnalysisAndExportCharacterization(unittest.TestCase):
         self.assertIsNone(snap["sheets"][2]["autofilter_ref"])
         self.assertEqual(snap["sheets"][2]["conditional_formatting"], [])
 
+    def test_analyse_variants_row_order_is_invariant_to_input_order(self):
+        """Cross-OS determinism: shuffled input row order yields identical sorted sheets."""
+        from gvi.analysis import analyse_variants
+
+        rows = [
+            {
+                c.chromo: "chr1",
+                c.pos: 1000,
+                c.ref: "C",
+                c.change: "T",
+                c.hh: "Hom",
+                c.gene_id: "AT1G00001",
+                c.effect: "STOP_GAINED",
+                c.pool: "Pool B",
+                c.sample: "LC23",
+            },
+            {
+                c.chromo: "chr1",
+                c.pos: 1000,
+                c.ref: "C",
+                c.change: "T",
+                c.hh: "Hom",
+                c.gene_id: "AT1G00001",
+                c.effect: "STOP_GAINED",
+                c.pool: "Pool B",
+                c.sample: "LC21",
+            },
+            {
+                c.chromo: "chr1",
+                c.pos: 1000,
+                c.ref: "C",
+                c.change: "T",
+                c.hh: "Hom",
+                c.gene_id: "AT1G00001",
+                c.effect: "STOP_GAINED",
+                c.pool: "Pool A",
+                c.sample: "LC10",
+            },
+        ]
+        res_a = analyse_variants(pd.DataFrame(rows))
+        res_b = analyse_variants(pd.DataFrame(list(reversed(rows))))
+        self.assertEqual(list(res_a.keys()), list(res_b.keys()))
+        for sheet in res_a:
+            pd.testing.assert_frame_equal(res_a[sheet], res_b[sheet])
+        # Verify deterministic (pool ASC, sample ASC) tie-break order on Background
+        bg = res_a[c.COLUMNS[c.background].title]
+        self.assertEqual(
+            list(zip(bg[c.pool], bg[c.sample], strict=True)),
+            [("Pool A", "LC10"), ("Pool B", "LC21"), ("Pool B", "LC23")],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

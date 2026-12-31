@@ -219,10 +219,14 @@ export function analyseVariants(
       return out;
     });
 
+    const pivotTieBreakers = [COL.ref, COL.change, COL.gene_id, COL.effect]
+      .filter((col) => idxCols.includes(col))
+      .map((col) => ({ col, ascending: true }));
     const sortedPivoted = sortRows(pivotedRows, [
       { col: COL.chromo, ascending: true },
       { col: COL.pos, ascending: true },
       { col: COL.hh, ascending: false },
+      ...pivotTieBreakers,
     ]);
 
     const poolSheetKey = summaryTitles.has(pool) ? `Pool: ${pool}` : pool;
@@ -233,7 +237,11 @@ export function analyseVariants(
     sheetOrder.push(poolSheetKey);
   }
 
-  // 7. Summary sheets
+  // 7. Summary sheets (deterministic cross-OS / cross-engine tie-break keys)
+  const summaryTieBreakers = [COL.pool, COL.sample, COL.ref, COL.change, COL.gene_id, COL.effect]
+    .filter((col) => baseCols.includes(col))
+    .map((col) => ({ col, ascending: true }));
+
   const bgTitle = COLUMNS[COL.background].title;
   sheets[bgTitle] = {
     columns: baseCols,
@@ -244,6 +252,7 @@ export function analyseVariants(
         { col: COL.chromo, ascending: true },
         { col: COL.pos, ascending: true },
         { col: COL.hh, ascending: false },
+        ...summaryTieBreakers,
       ],
     ),
   };
@@ -261,6 +270,7 @@ export function analyseVariants(
         { col: COL.chromo, ascending: true },
         { col: COL.pos, ascending: true },
         { col: COL.hh, ascending: false },
+        ...summaryTieBreakers,
       ],
     ),
   };
@@ -278,6 +288,7 @@ export function analyseVariants(
         { col: COL.chromo, ascending: true },
         { col: COL.pos, ascending: true },
         { col: COL.hh, ascending: false },
+        ...summaryTieBreakers,
       ],
     ),
   };
@@ -295,6 +306,7 @@ export function analyseVariants(
           { col: COL.chromo, ascending: true },
           { col: COL.pos, ascending: true },
           { col: COL.hh, ascending: false },
+          ...summaryTieBreakers,
         ],
       ),
     };

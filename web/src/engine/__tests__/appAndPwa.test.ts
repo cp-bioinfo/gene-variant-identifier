@@ -366,4 +366,24 @@ describe("Demo datasets, YAML/Flagged-Genes round-trips, and PWA security config
     expect(dataLines[0]!.startsWith("chr1\t100\t")).toBe(true);
     expect(dataLines[1]!.startsWith("chr2\t500\t")).toBe(true);
   });
+
+  it("produces strictly identical row order regardless of OS/input row ordering", () => {
+    const cols = [COL.chromo, COL.pos, COL.ref, COL.change, COL.hh, COL.gene_id, COL.effect, COL.pool, COL.sample];
+    const rows = [
+      { [COL.chromo]: "chr1", [COL.pos]: 1000, [COL.ref]: "C", [COL.change]: "T", [COL.hh]: "Hom", [COL.gene_id]: "AT1G00001", [COL.effect]: "STOP_GAINED", [COL.pool]: "Pool B", [COL.sample]: "LC23" },
+      { [COL.chromo]: "chr1", [COL.pos]: 1000, [COL.ref]: "C", [COL.change]: "T", [COL.hh]: "Hom", [COL.gene_id]: "AT1G00001", [COL.effect]: "STOP_GAINED", [COL.pool]: "Pool B", [COL.sample]: "LC21" },
+      { [COL.chromo]: "chr1", [COL.pos]: 1000, [COL.ref]: "C", [COL.change]: "T", [COL.hh]: "Hom", [COL.gene_id]: "AT1G00001", [COL.effect]: "STOP_GAINED", [COL.pool]: "Pool A", [COL.sample]: "LC10" },
+    ];
+    const a = analyseVariants(rows, cols);
+    const b = analyseVariants([...rows].reverse(), cols);
+    expect(a.sheetOrder).toEqual(b.sheetOrder);
+    for (const s of a.sheetOrder) {
+      expect(a.sheets[s]!.rows).toEqual(b.sheets[s]!.rows);
+    }
+    expect(a.sheets["Background"]!.rows.map((r) => [r[COL.pool], r[COL.sample]])).toEqual([
+      ["Pool A", "LC10"],
+      ["Pool B", "LC21"],
+      ["Pool B", "LC23"],
+    ]);
+  });
 });

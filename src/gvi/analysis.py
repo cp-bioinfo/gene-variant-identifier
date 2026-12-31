@@ -13,6 +13,37 @@ from gvi import utils
 
 logger = logging.getLogger(__name__)
 
+# Deterministic cross-OS / cross-engine tie-break columns appended whenever present.
+_SUMMARY_TIE_BREAKERS: tuple[str, ...] = (
+    c.pool,
+    c.sample,
+    c.ref,
+    c.change,
+    c.gene_id,
+    c.effect,
+)
+_PIVOT_TIE_BREAKERS: tuple[str, ...] = (
+    c.ref,
+    c.change,
+    c.gene_id,
+    c.effect,
+)
+
+
+def _deterministic_sort(
+    df: pd.DataFrame,
+    primary_by: list[str],
+    primary_ascending: list[bool],
+    tie_breakers: tuple[str, ...],
+) -> pd.DataFrame:
+    """Sort `df` with stable mergesort and deterministic tie-breakers across OSes."""
+    extra = [col for col in tie_breakers if col in df.columns and col not in primary_by]
+    return df.sort_values(
+        by=[*primary_by, *extra],
+        ascending=[*primary_ascending, *([True] * len(extra))],
+        kind="mergesort",
+    )
+
 
 def add_hit_column(
     df: pd.DataFrame,
@@ -83,12 +114,13 @@ def pivot_pool(idx: list[str], pool: str, df: pd.DataFrame) -> pd.DataFrame:
     if isinstance(df1.columns, pd.MultiIndex) and df1.columns.nlevels == 2:
         df1.columns = df1.columns.get_level_values(-1)
 
-    df2 = df1.sort_values(
-        by=[c.chromo, c.pos, c.hh],
-        ascending=[True, True, False],
-    )
-
-    result = utils.reset_categorical_index(df2)
+    result = utils.reset_categorical_index(df1)
+    result = _deterministic_sort(
+        result,
+        [c.chromo, c.pos, c.hh],
+        [True, True, False],
+        _PIVOT_TIE_BREAKERS,
+    ).reset_index(drop=True)
     logger.info("splitting %s took %.1f ms", pool, (time.perf_counter() - t0) * 1000.0)
     return result
 
@@ -123,42 +155,34 @@ def analyse_variants(
     logger.info("pool splitting took %.1f ms total", (time.perf_counter() - t1) * 1000.0)
 
     t2 = time.perf_counter()
-    dfs[c.COLUMNS[c.background].title] = (
-        enriched[enriched[c.background] > 0]
-        .sort_values(
-            by=[c.background, c.chromo, c.pos, c.hh],
-            ascending=[False, True, True, False],
-        )
-        .reset_index(drop=True)
-    )
+    dfs[c.COLUMNS[c.background].title] = _deterministic_sort(
+        enriched[enriched[c.background] > 0],
+        [c.background, c.chromo, c.pos, c.hh],
+        [False, True, True, False],
+        _SUMMARY_TIE_BREAKERS,
+    ).reset_index(drop=True)
 
-    dfs[c.COLUMNS[c.cand_pos].title] = (
-        enriched[(enriched[c.cand_pos] > 0) & (enriched[c.background] == 0)]
-        .sort_values(
-            by=[c.cand_pos, c.chromo, c.pos, c.hh],
-            ascending=[False, True, True, False],
-        )
-        .reset_index(drop=True)
-    )
+    dfs[c.COLUMNS[c.cand_pos].title] = _deterministic_sort(
+        enriched[(enriched[c.cand_pos] > 0) & (enriched[c.background] == 0)],
+        [c.cand_pos, c.chromo, c.pos, c.hh],
+        [False, True, True, False],
+        _SUMMARY_TIE_BREAKERS,
+    ).reset_index(drop=True)
 
-    dfs[c.COLUMNS[c.cand_gene].title] = (
-        enriched[(enriched[c.cand_gene] > 0) & (enriched[c.background] == 0)]
-        .sort_values(
-            by=[c.cand_gene, c.chromo, c.pos, c.hh],
-            ascending=[False, True, True, False],
-        )
-        .reset_index(drop=True)
-    )
+    dfs[c.COLUMNS[c.cand_gene].title] = _deterministic_sort(
+        enriched[(enriched[c.cand_gene] > 0) & (enriched[c.background] == 0)],
+        [c.cand_gene, c.chromo, c.pos, c.hh],
+        [False, True, True, False],
+        _SUMMARY_TIE_BREAKERS,
+    ).reset_index(drop=True)
 
     if include_flagged_summary and c.flagged_gene in enriched.columns:
-        dfs[c.COLUMNS[c.flagged_gene].title] = (
-            enriched[enriched[c.flagged_gene].astype(bool) & (enriched[c.background] == 0)]
-            .sort_values(
-                by=[c.chromo, c.pos, c.hh],
-                ascending=[True, True, False],
-            )
-            .reset_index(drop=True)
-        )
+        dfs[c.COLUMNS[c.flagged_gene].title] = _deterministic_sort(
+            enriched[enriched[c.flagged_gene].astype(bool) & (enriched[c.background] == 0)],
+            [c.chromo, c.pos, c.hh],
+            [True, True, False],
+            _SUMMARY_TIE_BREAKERS,
+        ).reset_index(drop=True)
 
     logger.info("summary results took %.1f ms", (time.perf_counter() - t2) * 1000.0)
     return dfs

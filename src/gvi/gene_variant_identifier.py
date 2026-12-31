@@ -164,7 +164,7 @@ class GeneVariantIdentifier:
 
     def _loader_map(self, pool_dir: str) -> dict[tuple[str, str], VariantImporter]:
         filenames = glob.glob(os.path.abspath(os.path.join(self.pool_root, pool_dir, "*")))
-        files = filter(os.path.isfile, filenames)
+        files = sorted(filter(os.path.isfile, filenames))
 
         loader_map: dict[tuple[str, str], VariantImporter] = {}
         for filename in files:
