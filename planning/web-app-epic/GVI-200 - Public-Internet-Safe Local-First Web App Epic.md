@@ -1,6 +1,6 @@
 # GVI-200: Public-Internet-Safe Local-First Web App Epic
 
-- **Status:** In Progress (Planning complete; implementation starting on `epic/local-web-app`)
+- **Status:** Implemented (automated parity, security, benchmark, and production build verified on `epic/local-web-app`; real-browser macOS Safari/Chromium smoke check and production edge deploy remain for owner)
 - **Branch:** `epic/local-web-app` (stacked on `epic/gui-first` → `modernize` / `v0.2.0`)
 - **Implements GUI UX from:** [GVI-100 - GUI-First Experience and macOS Easy-Install Epic](../gui-first-epic/GVI-100%20-%20GUI-First%20Experience%20and%20macOS%20Easy-Install%20Epic.md)
 
@@ -22,15 +22,15 @@ Executing the entire Gene Variant Identifier pipeline **100% locally inside the 
 
 ## Ticket index
 
-- [ ] [GVI-201: Public-Internet Threat Model, Strict CSP, and Edge Rate-Limiting Blueprint](GVI-201%20-%20Public-Internet%20Threat%20Model,%20Strict%20CSP,%20and%20Edge%20Rate-Limiting%20Blueprint.md) — **Ready**
-- [ ] [GVI-202: Local TypeScript Variant Engine for SnpEff TXT, VCF, BGZF VCF.GZ, and Provenance](GVI-202%20-%20Local%20TypeScript%20Variant%20Engine%20for%20SnpEff%20TXT,%20VCF,%20BGZF%20VCF.GZ,%20and%20Provenance.md) — **Ready**
-- [ ] [GVI-203: Exact-Parity Filter Engine with AST Expr Evaluator and ReDoS Guardrails](GVI-203%20-%20Exact-Parity%20Filter%20Engine%20with%20AST%20Expr%20Evaluator%20and%20ReDoS%20Guardrails.md) — **Ready**
-- [ ] [GVI-204: Multi-Pool Analysis Engine and Cross-Language Golden Parity Harness](GVI-204%20-%20Multi-Pool%20Analysis%20Engine%20and%20Cross-Language%20Golden%20Parity%20Harness.md) — **Ready**
-- [ ] [GVI-205: Browser XLSX and Provenance-Preserving VCF Exporters](GVI-205%20-%20Browser%20XLSX%20and%20Provenance-Preserving%20VCF%20Exporters.md) — **Ready**
-- [ ] [GVI-206: Web Worker Isolation, Cancellation, and Memory Guardrails](GVI-206%20-%20Web%20Worker%20Isolation,%20Cancellation,%20and%20Memory%20Guardrails.md) — **Ready**
-- [ ] [GVI-207: GUI-First React and TypeScript App for Config, Flagged Genes, and Output Navigator](GVI-207%20-%20GUI-First%20React%20and%20TypeScript%20App%20for%20Config,%20Flagged%20Genes,%20and%20Output%20Navigator.md) — **Ready**
-- [ ] [GVI-208: Offline macOS PWA and Static Deployment Hardening](GVI-208%20-%20Offline%20macOS%20PWA%20and%20Static%20Deployment%20Hardening.md) — **Ready**
-- [ ] [GVI-209: Performance Benchmarking and WASM Upgrade Seam for Large Cohorts](GVI-209%20-%20Performance%20Benchmarking%20and%20WASM%20Upgrade%20Seam%20for%20Large%20Cohorts.md) — **Ready**
+- [x] [GVI-201: Public-Internet Threat Model, Strict CSP, and Edge Rate-Limiting Blueprint](GVI-201%20-%20Public-Internet%20Threat%20Model,%20Strict%20CSP,%20and%20Edge%20Rate-Limiting%20Blueprint.md) — **Implemented** (`web/public/_headers`, `web/deploy/cloudflare-waf-rate-limit.md`, `web/deploy/nginx-static.conf`)
+- [x] [GVI-202: Local TypeScript Variant Engine for SnpEff TXT, VCF, BGZF VCF.GZ, and Provenance](GVI-202%20-%20Local%20TypeScript%20Variant%20Engine%20for%20SnpEff%20TXT,%20VCF,%20BGZF%20VCF.GZ,%20and%20Provenance.md) — **Implemented** (`web/src/engine/snpeffParser.ts`, `vcfParser.ts`, `flaggedGenes.ts`)
+- [x] [GVI-203: Exact-Parity Filter Engine with AST Expr Evaluator and ReDoS Guardrails](GVI-203%20-%20Exact-Parity%20Filter%20Engine%20with%20AST%20Expr%20Evaluator%20and%20ReDoS%20Guardrails.md) — **Implemented** (`web/src/engine/filterTree.ts`, `limits.ts`)
+- [x] [GVI-204: Multi-Pool Analysis Engine and Cross-Language Golden Parity Harness](GVI-204%20-%20Multi-Pool%20Analysis%20Engine%20and%20Cross-Language%20Golden%20Parity%20Harness.md) — **Implemented** (`web/src/engine/analysis.ts`, `pipeline.ts`, `goldenParity.test.ts`)
+- [x] [GVI-205: Browser XLSX and Provenance-Preserving VCF Exporters](GVI-205%20-%20Browser%20XLSX%20and%20Provenance-Preserving%20VCF%20Exporters.md) — **Implemented** (`web/src/engine/xlsxExporter.ts`, `vcfExporter.ts`, `csvExporter.ts`)
+- [x] [GVI-206: Web Worker Isolation, Cancellation, and Memory Guardrails](GVI-206%20-%20Web%20Worker%20Isolation,%20Cancellation,%20and%20Memory%20Guardrails.md) — **Implemented** (`web/src/worker/analysisWorker.ts`, `workerClient.ts`, `limits.ts`)
+- [x] [GVI-207: GUI-First React and TypeScript App for Config, Flagged Genes, and Output Navigator](GVI-207%20-%20GUI-First%20React%20and%20TypeScript%20App%20for%20Config,%20Flagged%20Genes,%20and%20Output%20Navigator.md) — **Implemented** (`web/src/App.tsx`, `web/src/components/`, `web/src/storage/workspaceStorage.ts`, `web/src/data/demoDatasets.ts`)
+- [x] [GVI-208: Offline macOS PWA and Static Deployment Hardening](GVI-208%20-%20Offline%20macOS%20PWA%20and%20Static%20Deployment%20Hardening.md) — **Implemented** (`web/public/manifest.webmanifest`, `sw.js`, `icon.svg`, `_headers`, CI `web` job)
+- [x] [GVI-209: Performance Benchmarking and WASM Upgrade Seam for Large Cohorts](GVI-209%20-%20Performance%20Benchmarking%20and%20WASM%20Upgrade%20Seam%20for%20Large%20Cohorts.md) — **Implemented** (`web/docs/performance-and-wasm.md`, 50k-variant Vitest benchmark)
 
 ## Execution sequence
 

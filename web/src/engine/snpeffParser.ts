@@ -12,7 +12,13 @@ import {
   type VariantRow,
 } from "./columns.ts";
 import type { BooleanFilterTree, RuleAudit } from "./filterTree.ts";
-import { DEFAULT_LIMITS, GuardrailError, type EngineLimits } from "./limits.ts";
+import {
+  DEFAULT_LIMITS,
+  GuardrailError,
+  parseStrictFloat,
+  parseStrictInt,
+  type EngineLimits,
+} from "./limits.ts";
 
 const COMMENT_START = "# ";
 const HEADER_START = `${COMMENT_START}${COLUMNS[COL.chromo].title}`;
@@ -90,13 +96,9 @@ export function parseSnpEffText(
       const meta = COLUMNS[key];
       let typed: CellValue = rawVal;
       if (meta.dtype === "int64") {
-        const trimmed = rawVal.trim();
-        typed = trimmed === "" ? INT64_DEFAULT : Number.parseInt(trimmed, 10);
-        if (Number.isNaN(typed as number)) typed = INT64_DEFAULT;
+        typed = parseStrictInt(rawVal, INT64_DEFAULT);
       } else if (meta.dtype === "float64") {
-        const trimmed = rawVal.trim();
-        typed = trimmed === "" ? FLOAT64_DEFAULT : Number.parseFloat(trimmed);
-        if (Number.isNaN(typed as number)) typed = FLOAT64_DEFAULT;
+        typed = parseStrictFloat(rawVal, FLOAT64_DEFAULT);
       }
       row[key] = typed;
     }

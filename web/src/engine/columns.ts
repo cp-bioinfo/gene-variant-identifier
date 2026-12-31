@@ -135,21 +135,21 @@ export const OUTPUT_NAMES: Readonly<Record<string, string>> = Object.fromEntries
   META_LIST.map((meta) => [meta.key, meta.title]),
 );
 
-const LOOKUP: Record<string, string> = {};
+const LOOKUP = new Map<string, string>();
 for (const meta of META_LIST) {
-  LOOKUP[meta.key] = meta.key;
-  LOOKUP[meta.title] = meta.key;
+  LOOKUP.set(meta.key, meta.key);
+  LOOKUP.set(meta.title, meta.key);
   for (const alt of meta.alternates) {
-    LOOKUP[alt] = meta.key;
+    LOOKUP.set(alt, meta.key);
   }
 }
 
 export function normalizeColumns(rawColumns: readonly string[]): (string | null)[] {
-  return rawColumns.map((col) => LOOKUP[col] ?? null);
+  return rawColumns.map((col) => LOOKUP.get(col) ?? null);
 }
 
 export function outputColumnTitle(key: string): string {
-  return OUTPUT_NAMES[key] ?? key;
+  return Object.hasOwn(OUTPUT_NAMES, key) ? OUTPUT_NAMES[key] : key;
 }
 
 /**

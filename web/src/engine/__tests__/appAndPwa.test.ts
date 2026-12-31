@@ -1,0 +1,313 @@
+import fs from "node:fs";
+import path from "node:path";
+import { gzipSync, zipSync } from "fflate";
+import { describe, expect, it } from "vitest";
+import { buildSnpEffDemo, buildVcfDemo } from "../../data/demoDatasets.ts";
+import { analyseVariants } from "../analysis.ts";
+import { COL, DEFAULT_GENE_ID_PATTERN, normalizeColumns } from "../columns.ts";
+import { exportRowsToCsv } from "../csvExporter.ts";
+import {
+  BooleanFilterTree,
+  FilterConfigError,
+  FilterEvaluationError,
+  serializeRulesToYaml,
+  type RuleSpec,
+} from "../filterTree.ts";
+import {
+  buildFlaggedGenesTable,
+  exportFlaggedGenesXlsx,
+  parseFlaggedGenesXlsx,
+} from "../flaggedGenes.ts";
+import {
+  assertSafeZipArchive,
+  compileSafeRegex,
+  DEFAULT_LIMITS,
+  GuardrailError,
+  safeGunzip,
+} from "../limits.ts";
+import { parseLegacyConfigYaml, runPipeline } from "../pipeline.ts";
+import { isSnpEffText, parseSnpEffText } from "../snpeffParser.ts";
+import { exportAnalysisToVcf } from "../vcfExporter.ts";
+import { exportAnalysisToXlsx } from "../xlsxExporter.ts";
+
+const WEB_ROOT = path.resolve(import.meta.dirname, "../../..");
+
+describe("Demo datasets, YAML/Flagged-Genes round-trips, and PWA security config", () => {
+  it("runs bundled SnpEff demo end-to-end with flagged gene details and exports XLSX + CSV", async () => {
+    const demo = buildSnpEffDemo();
+    const res = runPipeline({
+      files: demo.files,
+      filterRules: demo.filterRules,
+      selectColumns: demo.selectColumns,
+      flaggedGeneLists: demo.flaggedGeneLists,
+      flaggedGeneDetails: demo.flaggedGeneDetails,
+    });
+
+    expect(res.poolDirs).toEqual(["pool_1", "pool_2", "pool_10"]);
+    expect(res.analysis.sheetOrder).toEqual([
+      "pool_1",
+      "pool_2",
+      "pool_10",
+      "Background",
+      "Candidate: Positional",
+      "Candidate: Gene",
+      "Flagged Gene",
+    ]);
+    expect(res.aggregatedAudits).toHaveLength(demo.filterRules.length);
+    expect(res.loadedRows.length).toBeGreaterThan(0);
+
+    const flaggedSheet = res.analysis.sheets["Flagged Gene"]!;
+    expect(flaggedSheet.columns).toContain("Pathway_A");
+    expect(flaggedSheet.columns).toContain("Pathway_B");
+    expect(flaggedSheet.rows.length).toBeGreaterThan(0);
+
+    const xlsxBytes = await exportAnalysisToXlsx(res.analysis);
+    expect(xlsxBytes.byteLength).toBeGreaterThan(1000);
+
+    const csv = exportRowsToCsv(flaggedSheet.columns, flaggedSheet.rows);
+    expect(csv).toContain("Gene_ID");
+    expect(csv).toContain("AT3G12345");
+  });
+
+  it("runs bundled VCF demo end-to-end and exports provenance-preserving VCF.GZ", () => {
+    const demo = buildVcfDemo();
+    const res = runPipeline({
+      files: demo.files,
+      filterRules: demo.filterRules,
+      selectColumns: demo.selectColumns,
+    });
+
+    expect(res.poolDirs).toEqual(["pool_1", "pool_2"]);
+    expect(res.vcfProvenance.map((p) => p.filename)).toEqual(["eff_sample.vcf", "ann_sample.vcf"]);
+
+    const vcfGz = exportAnalysisToVcf(res.analysis, res.vcfProvenance, {
+      gzip: true,
+      filterNames: demo.filterRules.map((r) => r.name),
+    });
+    expect(vcfGz[0]).toBe(0x1f);
+    expect(vcfGz[1]).toBe(0x8b);
+
+    const vcfText = new TextDecoder().decode(
+      exportAnalysisToVcf(res.analysis, res.vcfProvenance, {
+        gzip: false,
+        filterNames: demo.filterRules.map((r) => r.name),
+      }),
+    );
+    expect(vcfText).toContain("##fileformat=VCFv4.2");
+    expect(vcfText).toContain("##gene_variant_identifier=");
+    expect(vcfText).toContain("##INFO=<ID=GVI_POOL");
+    expect(vcfText).toContain("vcf_s1");
+    expect(vcfText).toContain("vcf_s3");
+  });
+
+  it("round-trips complex filter rules through YAML serialization without semantic drift", () => {
+    const rules: RuleSpec[] = [
+      { name: "Min Quality", include: { column: COL.qual, ge: 30 } },
+      {
+        name: "Impact OR",
+        include: {
+          or: [
+            { column: COL.effect_impact, eq: "HIGH" },
+            {
+              and: [
+                { column: COL.effect_impact, eq: "MODERATE" },
+                { not: { column: COL.effect, startswith: "SYN" } },
+              ],
+            },
+          ],
+        },
+      },
+      { name: "Safe Expr", include: { expr: "Quality >= 40 and not (Coverage < 10)" } },
+      { name: "Exclude Low", exclude: { column: COL.effect, matches: "^SYN.*" } },
+    ];
+
+    const yamlText = serializeRulesToYaml(rules);
+    const parsed = BooleanFilterTree.fromYamlText(yamlText);
+    expect(parsed.rules.map((r) => r.spec)).toEqual(rules);
+  });
+
+  it("round-trips Flagged Genes .xlsx workbook and neutralizes formula injection", async () => {
+    const lists = [
+      { name: "Pathway_One", rawEntries: ["AT1G00001", "=CMD|' /C calc'!A0", "at2g00002.1"] },
+      { name: "Pathway_Two", rawEntries: ["AT3G12345"] },
+    ];
+    const bytes = await exportFlaggedGenesXlsx(lists);
+    const roundTripped = await parseFlaggedGenesXlsx(bytes);
+
+    expect(roundTripped.map((l) => l.name)).toEqual(["Pathway_One", "Pathway_Two"]);
+    expect(roundTripped[0]!.rawEntries[1]!.startsWith("'=")).toBe(true);
+
+    const table = buildFlaggedGenesTable(roundTripped, { details: true });
+    expect(table.byGene.has("AT1G00001")).toBe(true);
+    expect(table.byGene.has("AT3G12345")).toBe(true);
+    expect(table.rejectedByList["Pathway_One"]!.length).toBeGreaterThan(0);
+  });
+
+  it("enforces zero-egress CSP, PWA manifest integrity, and zero external URLs in index.html", () => {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(WEB_ROOT, "public/manifest.webmanifest"), "utf-8"),
+    ) as Record<string, unknown>;
+    expect(manifest.name).toBe("Gene Variant Identifier");
+    expect(manifest.display).toBe("standalone");
+    expect(Array.isArray(manifest.icons)).toBe(true);
+
+    const headers = fs.readFileSync(path.join(WEB_ROOT, "public/_headers"), "utf-8");
+    expect(headers).toContain("connect-src 'none'");
+    expect(headers).toContain("! Content-Security-Policy");
+    expect(headers).toContain("connect-src 'self'");
+    expect(headers).toContain("frame-ancestors 'none'");
+    expect(headers).toContain("X-Content-Type-Options: nosniff");
+    expect(headers).toContain("Strict-Transport-Security:");
+
+    const nginx = fs.readFileSync(path.join(WEB_ROOT, "deploy/nginx-static.conf"), "utf-8");
+    expect(nginx).toContain("limit_req_zone");
+    expect(nginx).toContain("connect-src 'none'");
+    expect(nginx).toContain("connect-src 'self'");
+
+    const html = fs.readFileSync(path.join(WEB_ROOT, "index.html"), "utf-8");
+    expect(html).not.toMatch(/https?:\/\//i);
+
+    for (const icon of ["icon-180.png", "icon-192.png", "icon-512.png"]) {
+      const p = path.join(WEB_ROOT, "public", icon);
+      expect(fs.existsSync(p)).toBe(true);
+      const sig = fs.readFileSync(p).subarray(0, 4);
+      expect(Array.from(sig)).toEqual([0x89, 0x50, 0x4e, 0x47]);
+    }
+  });
+
+  it("blocks structural ReDoS bypasses, zip bombs, YAML alias bombs, and prototype pollution", () => {
+    // Structural ReDoS patterns rejected, legitimate default gene ID pattern allowed
+    for (const bad of [
+      "((a+))+",
+      "((?:a+))+",
+      "(a{1,10})+",
+      "(a|a)+",
+      "(a|aa)+",
+      ".*.*a",
+    ]) {
+      expect(() => compileSafeRegex(bad)).toThrow(GuardrailError);
+    }
+    expect(compileSafeRegex(DEFAULT_GENE_ID_PATTERN, { anchored: true }).test("AT1G00001.1")).toBe(
+      true,
+    );
+
+    // Chunked gzip zip bomb and .xlsx ZIP bomb aborted
+    const big = new Uint8Array(64 * 1024);
+    const gz = gzipSync(big);
+    expect(() =>
+      safeGunzip(gz, { maxCompressedBytes: 1024 * 1024, maxDecompressedBytes: 8 * 1024 }),
+    ).toThrow(GuardrailError);
+
+    const zipped = zipSync({ "xl/worksheets/sheet1.xml": big });
+    expect(() =>
+      assertSafeZipArchive(zipped, {
+        maxCompressedBytes: 1024 * 1024,
+        maxDecompressedBytes: 8 * 1024,
+      }),
+    ).toThrow(GuardrailError);
+
+    // YAML alias expansion ("billion laughs") rejected
+    const yamlBomb = [
+      "a: &a [1, 2, 3, 4, 5]",
+      "b: &b [*a, *a, *a, *a, *a]",
+      "c: &c [*b, *b, *b, *b, *b]",
+      "d: &d [*c, *c, *c, *c, *c]",
+      "e: &e [*d, *d, *d, *d, *d]",
+      "f: &f [*e, *e, *e, *e, *e]",
+      "g: &g [*f, *f, *f, *f, *f]",
+    ].join("\n");
+    expect(() => BooleanFilterTree.fromYamlText(yamlBomb)).toThrow(GuardrailError);
+    expect(() => parseLegacyConfigYaml(yamlBomb)).toThrow(GuardrailError);
+
+    // Prototype pollution and Object.prototype lookups blocked
+    expect(normalizeColumns(["__proto__", "toString", "constructor"])).toEqual([null, null, null]);
+    expect(isSnpEffText("# Chromo\ttoString\nchr1\tfoo\n")).toBe(true);
+    const snpeffParsed = parseSnpEffText("pool_1", "proto.txt", "# Chromo\ttoString\nchr1\tfoo\n");
+    expect(snpeffParsed?.rows).toHaveLength(1);
+    expect(snpeffParsed?.columns).toEqual(["chromo", "pool", "sample"]);
+
+    const protoTree = new BooleanFilterTree([
+      { name: "ProtoLookup", include: { column: "toString", ne: "x" } },
+    ]);
+    expect(() => protoTree.apply([{ chromo: "chr1", pos: 1 }])).toThrow(FilterEvaluationError);
+
+    const analysis = analyseVariants(
+      [
+        {
+          [COL.chromo]: "chr1",
+          [COL.pos]: 100,
+          [COL.hh]: "Hom",
+          [COL.gene_id]: "AT1G00001",
+          [COL.pool]: "pool_1",
+          [COL.sample]: "__proto__",
+        },
+      ],
+      [COL.chromo, COL.pos, COL.hh, COL.gene_id, COL.pool, COL.sample],
+    );
+    expect(analysis.sheets["pool_1"]!.rows[0]!["__proto__"]).toBe(1);
+  });
+
+  it("matches Python expr chained comparisons, tuples, scientific notation, and VCF FORMAT alignment", () => {
+    const tree = new BooleanFilterTree([
+      { name: "Chained", include: { expr: "10 < qual < 50" } },
+      { name: "TupleAndSci", include: { expr: "effect in ('HIGH', 'MODERATE') and pos < 1e4 and flag in [-1, 0]" } },
+    ]);
+    const rows = [
+      { qual: 5, effect: "HIGH", pos: 100, flag: -1 },
+      { qual: 25, effect: "MODERATE", pos: 500, flag: 0 },
+      { qual: 60, effect: "HIGH", pos: 500, flag: 0 },
+    ];
+    expect(tree.apply(rows)).toEqual([rows[1]]);
+
+    // Reject eq: null matching Python
+    expect(() => new BooleanFilterTree([{ name: "NullEq", include: { column: "qual", eq: null } }])).toThrow(
+      FilterConfigError,
+    );
+
+    // VCF exporter aligns mismatched FORMAT schemas and sanitizes pool/filename metadata
+    const enc = new TextEncoder();
+    const vcf1 = [
+      "##fileformat=VCFv4.2",
+      "##contig=<ID=chr1,length=10000>",
+      '##INFO=<ID=TYPE,Number=A,Type=String,Description="Type">',
+      '##INFO=<ID=HOM,Number=0,Type=Flag,Description="Hom">',
+      "##INFO=<ID=ANN,Number=.,Type=String,Description=\"Functional annotations: 'Effect | Effect_Impact | Gene_Name | Gene_ID'\">",
+      '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">',
+      '##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Depth">',
+      "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ts1",
+      "chr1\t100\t.\tA\tG\t90\tPASS\tTYPE=snp;HOM;ANN=STOP_GAINED|HIGH|G1|AT1G00001\tGT:DP\t1/1:35",
+    ].join("\n");
+    const vcf2 = [
+      "##fileformat=VCFv4.2",
+      "##contig=<ID=chr1,length=10000>",
+      '##INFO=<ID=TYPE,Number=A,Type=String,Description="Different desc">',
+      '##INFO=<ID=HOM,Number=0,Type=Flag,Description="Hom">',
+      "##INFO=<ID=ANN,Number=.,Type=String,Description=\"Functional annotations: 'Effect | Effect_Impact | Gene_Name | Gene_ID'\">",
+      '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">',
+      "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ts2",
+      "chr1\t100\t.\tA\tG\t90\tPASS\tTYPE=snp;HOM;ANN=STOP_GAINED|HIGH|G1|AT1G00001\tGT\t1/1",
+    ].join("\n");
+    const res = runPipeline({
+      files: [
+        { pool: 'pool_1\nINJECT="bad"', filename: "a.vcf", data: enc.encode(vcf1) },
+        { pool: "pool_2;evil=1", filename: "b.vcf", data: enc.encode(vcf2) },
+      ],
+      limits: DEFAULT_LIMITS,
+    });
+    const outText = new TextDecoder().decode(
+      exportAnalysisToVcf(res.analysis, res.vcfProvenance, { filterNames: ['rule"1\nline2'] }),
+    );
+    // Header ID deduplication: only ONE ##INFO=<ID=TYPE,...>
+    expect(outText.match(/##INFO=<ID=TYPE,/g)?.length).toBe(1);
+    // Header newline/quote injection neutralized
+    expect(outText).not.toContain('INJECT="bad"');
+    // FORMAT aligned to GT:DP and sample s2 padded with '.' for DP
+    const dataLine = outText.split("\n").find((l) => l.startsWith("chr1\t100\t"))!;
+    const cols = dataLine.split("\t");
+    expect(cols[8]).toBe("GT:DP");
+    expect(cols[9]).toBe("1/1:35");
+    expect(cols[10]).toBe("1/1:.");
+    // GVI_POOL sanitized against ';' and '=' injection
+    expect(cols[7]).not.toContain(";evil=1");
+  });
+});

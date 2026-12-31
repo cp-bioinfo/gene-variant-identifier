@@ -17,6 +17,8 @@ import {
   DEFAULT_LIMITS,
   GuardrailError,
   isGzipBytes,
+  parseStrictFloat,
+  parseStrictInt,
   safeGunzip,
   type EngineLimits,
 } from "./limits.ts";
@@ -80,9 +82,9 @@ export function isVcfText(text: string): boolean {
 function parseMetaKeyValues(line: string): Record<string, string> {
   const start = line.indexOf("<");
   const end = line.lastIndexOf(">");
-  if (start < 0 || end <= start) return {};
+  if (start < 0 || end <= start) return Object.create(null);
   const inner = line.slice(start + 1, end);
-  const out: Record<string, string> = {};
+  const out: Record<string, string> = Object.create(null);
 
   let i = 0;
   while (i < inner.length) {
@@ -120,7 +122,7 @@ function parseMetaKeyValues(line: string): Record<string, string> {
 }
 
 function parseInfoField(infoRaw: string): Record<string, string | true> {
-  const map: Record<string, string | true> = {};
+  const map: Record<string, string | true> = Object.create(null);
   if (!infoRaw || infoRaw === ".") return map;
   for (const token of infoRaw.split(";")) {
     if (!token) continue;
@@ -150,7 +152,7 @@ export function parseVcfText(
 
   const headerLines: string[] = [];
   const contigs: string[] = [];
-  const infoDefs: Record<string, Record<string, string>> = {};
+  const infoDefs = new Map<string, Record<string, string>>();
   const formatIds: string[] = [];
   const filterIds: string[] = [];
   let samples: string[] = [];
@@ -165,7 +167,7 @@ export function parseVcfText(
         if (kv.ID) contigs.push(kv.ID);
       } else if (line.startsWith("##INFO=<")) {
         const kv = parseMetaKeyValues(line);
-        if (kv.ID) infoDefs[kv.ID] = kv;
+        if (kv.ID) infoDefs.set(kv.ID, kv);
       } else if (line.startsWith("##FORMAT=<")) {
         const kv = parseMetaKeyValues(line);
         if (kv.ID) formatIds.push(kv.ID);
@@ -181,30 +183,30 @@ export function parseVcfText(
     }
   }
 
-  const infoIds = Object.keys(infoDefs);
+  const infoIds = Array.from(infoDefs.keys());
 
   // Mirror Python VcfImporter header checks exactly:
   // TYPE/VARTYPE (no break -> VARTYPE wins if both exist), HOM, EFF/ANN (break -> EFF wins).
   let typeInfoKey: string | null = null;
   for (const id of ["TYPE", "VARTYPE"]) {
-    if (id in infoDefs) typeInfoKey = id;
+    if (infoDefs.has(id)) typeInfoKey = id;
   }
   if (!typeInfoKey) return null;
 
   let homInfoKey: string | null = null;
-  if ("HOM" in infoDefs) homInfoKey = "HOM";
+  if (infoDefs.has("HOM")) homInfoKey = "HOM";
   if (!homInfoKey) return null;
 
   let effInfoKey: string | null = null;
   for (const id of ["EFF", "ANN"]) {
-    if (id in infoDefs) {
+    if (infoDefs.has(id)) {
       effInfoKey = id;
       break;
     }
   }
   if (!effInfoKey) return null;
 
-  const desc = infoDefs[effInfoKey].Description ?? "";
+  const desc = infoDefs.get(effInfoKey)?.Description ?? "";
   const descMatch = INFO_LIST_RE.exec(desc);
   if (!descMatch) return null;
 
@@ -276,12 +278,12 @@ export function parseVcfText(
     if (fields.length < 8) continue;
 
     const chromRaw = fields[0];
-    const pos = Number.parseInt(fields[1], 10);
+    const pos = parseStrictInt(fields[1], -1);
     const id = fields[2] || ".";
     const ref = fields[3];
     const altRaw = fields[4];
     const qual = fields[5] || ".";
-    const filter = fields[6] || "PASS";
+    const filter = !fields[6] || fields[6] === "." ? "PASS" : fields[6];
     const infoRaw = fields[7] || ".";
     const formatRaw = fields[8] ?? "";
 
@@ -298,7 +300,7 @@ export function parseVcfText(
 
     const normChrom = chromRaw.startsWith("chr") ? chromRaw : `chr${chromRaw}`;
     const infoMap = parseInfoField(infoRaw);
-    const sampleValues: Record<string, string> = {};
+    const sampleValues: Record<string, string> = Object.create(null);
     for (let s = 0; s < samples.length; s++) {
       sampleValues[samples[s]] = fields[9 + s] ?? ".";
     }
@@ -345,15 +347,23 @@ export function parseVcfText(
               if (val === null || val === "") {
                 val = meta.naFill;
               } else {
-                const parsed = typeof val === "number" ? val : Number.parseInt(String(val), 10);
-                val = Number.isNaN(parsed) ? meta.naFill : parsed;
+                val =
+                  typeof val === "number"
+                    ? Number.isFinite(val)
+                      ? val
+                      : meta.naFill
+                    : parseStrictInt(String(val), meta.naFill as number);
               }
             } else if (meta.dtype === "float64") {
               if (val === null || val === "") {
                 val = meta.naFill;
               } else {
-                const parsed = typeof val === "number" ? val : Number.parseFloat(String(val));
-                val = Number.isNaN(parsed) ? meta.naFill : parsed;
+                val =
+                  typeof val === "number"
+                    ? Number.isFinite(val)
+                      ? val
+                      : meta.naFill
+                    : parseStrictFloat(String(val), meta.naFill as number);
               }
             } else if (val === null && meta.naFill !== null) {
               val = meta.naFill;
@@ -371,7 +381,7 @@ export function parseVcfText(
   if (!columnsPresent.includes(COL.gene_id)) {
     const patternStr =
       options.geneIdPattern === undefined ? DEFAULT_GENE_ID_PATTERN : options.geneIdPattern;
-    const geneRegex = patternStr ? compileSafeRegex(patternStr) : null;
+    const geneRegex = patternStr ? compileSafeRegex(patternStr, { anchored: true }) : null;
 
     const candidates: Array<{ key: string; matches: number; values: string[] }> = [];
     if (columnsPresent.includes(COL.gene_name)) {

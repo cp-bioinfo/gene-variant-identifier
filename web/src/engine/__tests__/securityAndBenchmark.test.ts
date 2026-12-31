@@ -6,7 +6,7 @@ import {
   FilterConfigError,
   FilterEvaluationError,
 } from "../filterTree.ts";
-import { compileSafeRegex, GuardrailError, safeGunzip } from "../limits.ts";
+import { compileSafeRegex, DEFAULT_LIMITS, GuardrailError, safeGunzip } from "../limits.ts";
 import { runPipeline } from "../pipeline.ts";
 import { exportAnalysisToVcf } from "../vcfExporter.ts";
 import { parseVcfText } from "../vcfParser.ts";
@@ -111,6 +111,7 @@ describe("Filter tree parity, AST expr safety, and security guardrails", () => {
     expect(() =>
       parseVcfText("pool_1", "huge.vcf", vcf, {
         limits: {
+          ...DEFAULT_LIMITS,
           maxCompressedBytes: 10_000_000,
           maxDecompressedBytes: 10_000_000,
           maxTotalRows: 100_000,

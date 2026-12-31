@@ -7,7 +7,7 @@
 import yaml from "js-yaml";
 import { z } from "zod";
 import type { CellValue, VariantRow } from "./columns.ts";
-import { compileSafeRegex } from "./limits.ts";
+import { assertSafeYamlText, compileSafeRegex } from "./limits.ts";
 
 export class FilterConfigError extends Error {
   constructor(message: string) {
@@ -83,7 +83,7 @@ const LEAF_OPS: readonly LeafOperator[] = [
   "matches",
 ];
 
-const ScalarSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
+const ScalarSchema = z.union([z.string(), z.number(), z.boolean()]);
 
 const ExprSpecSchema: z.ZodType<ExprSpec> = z.lazy(() =>
   z
@@ -111,15 +111,15 @@ const ExprSpecSchema: z.ZodType<ExprSpec> = z.lazy(() =>
       if (compounds.length > 0) {
         if (compounds.length > 1 || val.column !== undefined || leafOps.length > 0 || val.expr !== undefined) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: "custom",
             message: "Compound rule cannot combine multiple boolean operators or leaf predicates.",
           });
         }
         if (val.and !== undefined && val.and.length === 0) {
-          ctx.addIssue({ code: z.ZodIssueCode.custom, message: "'and' requires at least one child rule." });
+          ctx.addIssue({ code: "custom", message: "'and' requires at least one child rule." });
         }
         if (val.or !== undefined && val.or.length === 0) {
-          ctx.addIssue({ code: z.ZodIssueCode.custom, message: "'or' requires at least one child rule." });
+          ctx.addIssue({ code: "custom", message: "'or' requires at least one child rule." });
         }
         return;
       }
@@ -127,7 +127,7 @@ const ExprSpecSchema: z.ZodType<ExprSpec> = z.lazy(() =>
       if (val.expr !== undefined) {
         if (val.column !== undefined || leafOps.length > 0) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: "custom",
             message: "'expr' cannot be combined with 'column' or leaf operators.",
           });
           return;
@@ -136,7 +136,7 @@ const ExprSpecSchema: z.ZodType<ExprSpec> = z.lazy(() =>
           parseSafeExpr(val.expr);
         } catch (err) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: "custom",
             message: err instanceof Error ? err.message : String(err),
           });
         }
@@ -145,14 +145,14 @@ const ExprSpecSchema: z.ZodType<ExprSpec> = z.lazy(() =>
 
       if (val.column === undefined) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           message: "Leaf rule must specify 'column' and one comparison operator, or 'expr'.",
         });
         return;
       }
       if (leafOps.length !== 1) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           message: `Leaf rule for column '${val.column}' must specify exactly one operator.`,
         });
         return;
@@ -162,7 +162,7 @@ const ExprSpecSchema: z.ZodType<ExprSpec> = z.lazy(() =>
           compileSafeRegex(val.matches, { anchored: true });
         } catch (err) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: "custom",
             message: err instanceof Error ? err.message : String(err),
           });
         }
@@ -182,7 +182,7 @@ const RuleSpecSchema: z.ZodType<RuleSpec> = z
     const hasExclude = val.exclude !== undefined;
     if (hasInclude === hasExclude) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Only include and exclude allowed as top-level rules.",
       });
     }
@@ -273,18 +273,28 @@ function tokenizeExpr(source: string): Token[] {
       continue;
     }
     if (/[0-9]/.test(ch) || (ch === "." && i + 1 < cleaned.length && /[0-9]/.test(cleaned[i + 1]))) {
-      let start = i;
+      const start = i;
       while (i < cleaned.length && /[0-9.]/.test(cleaned[i])) i++;
+      if (i < cleaned.length && (cleaned[i] === "e" || cleaned[i] === "E")) {
+        let expIdx = i + 1;
+        if (expIdx < cleaned.length && (cleaned[expIdx] === "+" || cleaned[expIdx] === "-")) {
+          expIdx++;
+        }
+        if (expIdx < cleaned.length && /[0-9]/.test(cleaned[expIdx])) {
+          i = expIdx;
+          while (i < cleaned.length && /[0-9]/.test(cleaned[i])) i++;
+        }
+      }
       tokens.push({ kind: "NUMBER", value: cleaned.slice(start, i) });
       continue;
     }
     const two = cleaned.slice(i, i + 2);
-    if (two === "==" || two === "!=" || two === "<=" || two === ">=") {
+    if (two === "==" || two === "!=" || two === "<=" || two === ">=" || two === "//") {
       tokens.push({ kind: "OP", value: two });
       i += 2;
       continue;
     }
-    if ("<>+-*/&|~".includes(ch)) {
+    if ("<>+-*/%&|~".includes(ch)) {
       tokens.push({ kind: "OP", value: ch });
       i++;
       continue;
@@ -309,27 +319,52 @@ function tokenizeExpr(source: string): Token[] {
 type AstNode =
   | { type: "literal"; value: CellValue | CellValue[] }
   | { type: "column"; name: string }
-  | { type: "unary"; op: "not" | "-"; arg: AstNode }
+  | { type: "unary"; op: "not" | "-" | "+"; arg: AstNode }
   | { type: "binary"; op: string; left: AstNode; right: AstNode }
-  | { type: "method"; target: AstNode; namespace: "str" | null; method: string; args: AstNode[] };
+  | { type: "compare"; head: AstNode; ops: string[]; comparators: AstNode[] }
+  | {
+      type: "method";
+      target: AstNode;
+      namespace: "str" | null;
+      method: string;
+      args: AstNode[];
+      compiledRegex?: RegExp;
+    };
+
+const MAX_AST_DEPTH = 64;
 
 export function parseSafeExpr(source: string): AstNode {
   const tokens = tokenizeExpr(source);
   let pos = 0;
+  let depth = 0;
 
   const peek = () => tokens[pos];
   const consume = () => tokens[pos++];
 
-  function parseOr(): AstNode {
-    let left = parseAnd();
-    while (
-      (peek().kind === "IDENT" && peek().value === "or") ||
-      (peek().kind === "OP" && peek().value === "|")
-    ) {
-      consume();
-      left = { type: "binary", op: "or", left, right: parseAnd() };
+  function withDepth<T>(fn: () => T): T {
+    depth++;
+    if (depth > MAX_AST_DEPTH) {
+      throw new FilterConfigError(`Expression nesting exceeds maximum depth (${MAX_AST_DEPTH}).`);
     }
-    return left;
+    try {
+      return fn();
+    } finally {
+      depth--;
+    }
+  }
+
+  function parseOr(): AstNode {
+    return withDepth(() => {
+      let left = parseAnd();
+      while (
+        (peek().kind === "IDENT" && peek().value === "or") ||
+        (peek().kind === "OP" && peek().value === "|")
+      ) {
+        consume();
+        left = { type: "binary", op: "or", left, right: parseAnd() };
+      }
+      return left;
+    });
   }
 
   function parseAnd(): AstNode {
@@ -350,21 +385,25 @@ export function parseSafeExpr(source: string): AstNode {
       (peek().kind === "OP" && peek().value === "~")
     ) {
       consume();
-      return { type: "unary", op: "not", arg: parseNot() };
+      return withDepth(() => ({ type: "unary", op: "not", arg: parseNot() }));
     }
     return parseComparison();
   }
 
   function parseComparison(): AstNode {
-    let left = parseAdditive();
+    const head = parseAdditive();
+    const ops: string[] = [];
+    const comparators: AstNode[] = [];
     while (true) {
       const tok = peek();
       if (tok.kind === "OP" && ["==", "!=", "<", "<=", ">", ">="].includes(tok.value)) {
         consume();
-        left = { type: "binary", op: tok.value, left, right: parseAdditive() };
+        ops.push(tok.value);
+        comparators.push(parseAdditive());
       } else if (tok.kind === "IDENT" && tok.value === "in") {
         consume();
-        left = { type: "binary", op: "in", left, right: parseAdditive() };
+        ops.push("in");
+        comparators.push(parseAdditive());
       } else if (
         tok.kind === "IDENT" &&
         tok.value === "not" &&
@@ -373,12 +412,17 @@ export function parseSafeExpr(source: string): AstNode {
       ) {
         consume();
         consume();
-        left = { type: "binary", op: "not in", left, right: parseAdditive() };
+        ops.push("not in");
+        comparators.push(parseAdditive());
       } else {
         break;
       }
     }
-    return left;
+    if (ops.length === 0) return head;
+    if (ops.length === 1) {
+      return { type: "binary", op: ops[0], left: head, right: comparators[0] };
+    }
+    return { type: "compare", head, ops, comparators };
   }
 
   function parseAdditive(): AstNode {
@@ -392,7 +436,10 @@ export function parseSafeExpr(source: string): AstNode {
 
   function parseMultiplicative(): AstNode {
     let left = parseUnary();
-    while (peek().kind === "OP" && (peek().value === "*" || peek().value === "/")) {
+    while (
+      peek().kind === "OP" &&
+      (peek().value === "*" || peek().value === "/" || peek().value === "//" || peek().value === "%")
+    ) {
       const op = consume().value;
       left = { type: "binary", op, left, right: parseUnary() };
     }
@@ -400,11 +447,29 @@ export function parseSafeExpr(source: string): AstNode {
   }
 
   function parseUnary(): AstNode {
-    if (peek().kind === "OP" && peek().value === "-") {
-      consume();
-      return { type: "unary", op: "-", arg: parseUnary() };
+    if (peek().kind === "OP" && (peek().value === "-" || peek().value === "+")) {
+      const op = consume().value as "-" | "+";
+      return withDepth(() => ({ type: "unary", op, arg: parseUnary() }));
     }
     return parsePostfix();
+  }
+
+  function parseScalarLiteral(): CellValue {
+    let sign = 1;
+    if (peek().kind === "OP" && (peek().value === "-" || peek().value === "+")) {
+      sign = consume().value === "-" ? -1 : 1;
+      const numTok = peek();
+      if (numTok.kind !== "NUMBER") {
+        throw new FilterConfigError("Expected numeric literal after unary sign in sequence literal.");
+      }
+      consume();
+      return sign * Number(numTok.value);
+    }
+    const item = parsePrimary();
+    if (item.type !== "literal" || Array.isArray(item.value)) {
+      throw new FilterConfigError("List/tuple literals in 'expr' must contain scalar values.");
+    }
+    return item.value;
   }
 
   function parsePostfix(): AstNode {
@@ -448,13 +513,20 @@ export function parseSafeExpr(source: string): AstNode {
         throw new FilterConfigError(`Expected ')' closing call to '${methodName}' in 'expr'.`);
       }
       consume(); // ')'
+      let compiledRegex: RegExp | undefined;
       if (methodName === "match" || methodName === "fullmatch" || methodName === "contains") {
         const firstArg = args[0];
-        if (firstArg && firstArg.type === "literal" && typeof firstArg.value === "string") {
-          compileSafeRegex(firstArg.value);
+        if (!firstArg || firstArg.type !== "literal" || typeof firstArg.value !== "string") {
+          throw new FilterConfigError(
+            `Regex method '${methodName}' in 'expr' requires a string literal pattern.`,
+          );
         }
+        compiledRegex = compileSafeRegex(firstArg.value, {
+          anchored: methodName === "match",
+          fullmatch: methodName === "fullmatch",
+        });
       }
-      node = { type: "method", target: node, namespace, method: methodName, args };
+      node = { type: "method", target: node, namespace, method: methodName, args, compiledRegex };
     }
     return node;
   }
@@ -471,29 +543,53 @@ export function parseSafeExpr(source: string): AstNode {
     }
     if (tok.kind === "PUNCT" && tok.value === "(") {
       consume();
-      const inner = parseOr();
+      if (peek().kind === "PUNCT" && peek().value === ")") {
+        consume();
+        return { type: "literal", value: [] };
+      }
+      const first = parseOr();
+      if (peek().kind === "PUNCT" && peek().value === ",") {
+        // Tuple literal: ("A", "B") or (1,)
+        const items: CellValue[] = [];
+        const extractScalar = (n: AstNode): CellValue => {
+          if (n.type === "literal" && !Array.isArray(n.value)) return n.value;
+          if (
+            n.type === "unary" &&
+            (n.op === "-" || n.op === "+") &&
+            n.arg.type === "literal" &&
+            typeof n.arg.value === "number"
+          ) {
+            return n.op === "-" ? -n.arg.value : n.arg.value;
+          }
+          throw new FilterConfigError("Tuple literals in 'expr' must contain scalar values.");
+        };
+        items.push(extractScalar(first));
+        while (peek().kind === "PUNCT" && peek().value === ",") {
+          consume();
+          if (peek().kind === "PUNCT" && peek().value === ")") break;
+          items.push(parseScalarLiteral());
+        }
+        if (peek().kind !== "PUNCT" || peek().value !== ")") {
+          throw new FilterConfigError("Missing closing ')' in tuple literal.");
+        }
+        consume();
+        return { type: "literal", value: items };
+      }
       if (peek().kind !== "PUNCT" || peek().value !== ")") {
         throw new FilterConfigError("Missing closing ')' in 'expr'.");
       }
       consume();
-      return inner;
+      return first;
     }
     if (tok.kind === "PUNCT" && tok.value === "[") {
       consume();
       const items: CellValue[] = [];
       if (!(peek().kind === "PUNCT" && peek().value === "]")) {
-        const first = parsePrimary();
-        if (first.type !== "literal" || Array.isArray(first.value)) {
-          throw new FilterConfigError("List literals in 'expr' must contain scalar values.");
-        }
-        items.push(first.value);
+        items.push(parseScalarLiteral());
         while (peek().kind === "PUNCT" && peek().value === ",") {
           consume();
-          const next = parsePrimary();
-          if (next.type !== "literal" || Array.isArray(next.value)) {
-            throw new FilterConfigError("List literals in 'expr' must contain scalar values.");
-          }
-          items.push(next.value);
+          if (peek().kind === "PUNCT" && peek().value === "]") break;
+          items.push(parseScalarLiteral());
         }
       }
       if (peek().kind !== "PUNCT" || peek().value !== "]") {
@@ -528,12 +624,43 @@ function isMissing(val: unknown): boolean {
   return val === null || val === undefined || (typeof val === "number" && Number.isNaN(val));
 }
 
+function evalComparisonPair(
+  op: string,
+  l: CellValue | CellValue[],
+  r: CellValue | CellValue[],
+): boolean {
+  if (op === "in" || op === "not in") {
+    const arr = Array.isArray(r) ? r : [];
+    const found = !isMissing(l) && arr.some((item) => item === l || String(item) === String(l));
+    return op === "in" ? found : !found;
+  }
+  if (op === "==" || op === "!=") {
+    const eq = compareEqual(l as CellValue, r as CellValue);
+    return op === "==" ? eq : !eq;
+  }
+  const ln = toNumeric(l as CellValue);
+  const rn = toNumeric(r as CellValue);
+  if (Number.isNaN(ln) || Number.isNaN(rn)) return false;
+  switch (op) {
+    case "<":
+      return ln < rn;
+    case "<=":
+      return ln <= rn;
+    case ">":
+      return ln > rn;
+    case ">=":
+      return ln >= rn;
+    default:
+      return false;
+  }
+}
+
 function evalAst(node: AstNode, row: VariantRow, ruleName: string): CellValue | CellValue[] {
   switch (node.type) {
     case "literal":
       return node.value;
     case "column":
-      if (!(node.name in row)) {
+      if (!Object.hasOwn(row, node.name)) {
         throw new FilterEvaluationError(
           `Column in rule '${ruleName}' not found in dataset: ${node.name}`,
         );
@@ -542,7 +669,17 @@ function evalAst(node: AstNode, row: VariantRow, ruleName: string): CellValue | 
     case "unary": {
       const val = evalAst(node.arg, row, ruleName);
       if (node.op === "not") return !Boolean(val);
+      if (node.op === "+") return typeof val === "number" ? +val : Number.NaN;
       return typeof val === "number" ? -val : Number.NaN;
+    }
+    case "compare": {
+      let leftVal = evalAst(node.head, row, ruleName);
+      for (let i = 0; i < node.ops.length; i++) {
+        const rightVal = evalAst(node.comparators[i], row, ruleName);
+        if (!evalComparisonPair(node.ops[i], leftVal, rightVal)) return false;
+        leftVal = rightVal;
+      }
+      return true;
     }
     case "binary": {
       if (node.op === "and") {
@@ -553,31 +690,24 @@ function evalAst(node: AstNode, row: VariantRow, ruleName: string): CellValue | 
       }
       const l = evalAst(node.left, row, ruleName);
       const r = evalAst(node.right, row, ruleName);
-      if (node.op === "in" || node.op === "not in") {
-        const arr = Array.isArray(r) ? r : [];
-        const found = !isMissing(l) && arr.some((item) => item === l || String(item) === String(l));
-        return node.op === "in" ? found : !found;
-      }
-      if (node.op === "==" || node.op === "!=") {
-        const eq = compareEqual(l as CellValue, r as CellValue);
-        return node.op === "==" ? eq : !eq;
+      if (
+        node.op === "in" ||
+        node.op === "not in" ||
+        node.op === "==" ||
+        node.op === "!=" ||
+        node.op === "<" ||
+        node.op === "<=" ||
+        node.op === ">" ||
+        node.op === ">="
+      ) {
+        return evalComparisonPair(node.op, l, r);
       }
       const ln = toNumeric(l as CellValue);
       const rn = toNumeric(r as CellValue);
       if (Number.isNaN(ln) || Number.isNaN(rn)) {
-        return node.op === "+" || node.op === "-" || node.op === "*" || node.op === "/"
-          ? Number.NaN
-          : false;
+        return Number.NaN;
       }
       switch (node.op) {
-        case "<":
-          return ln < rn;
-        case "<=":
-          return ln <= rn;
-        case ">":
-          return ln > rn;
-        case ">=":
-          return ln >= rn;
         case "+":
           return ln + rn;
         case "-":
@@ -586,6 +716,10 @@ function evalAst(node: AstNode, row: VariantRow, ruleName: string): CellValue | 
           return ln * rn;
         case "/":
           return rn === 0 ? Number.NaN : ln / rn;
+        case "//":
+          return rn === 0 ? Number.NaN : Math.floor(ln / rn);
+        case "%":
+          return rn === 0 ? Number.NaN : ((ln % rn) + rn) % rn;
         default:
           return false;
       }
@@ -614,19 +748,16 @@ function evalAst(node: AstNode, row: VariantRow, ruleName: string): CellValue | 
           return !isMissing(target) && String(target).startsWith(String(args[0] ?? ""));
         case "endswith":
           return !isMissing(target) && String(target).endsWith(String(args[0] ?? ""));
-        case "contains": {
-          if (isMissing(target)) return false;
-          const re = compileSafeRegex(String(args[0] ?? ""));
-          return re.test(String(target));
-        }
-        case "match": {
-          if (isMissing(target)) return false;
-          const re = compileSafeRegex(String(args[0] ?? ""), { anchored: true });
-          return re.test(String(target));
-        }
+        case "contains":
+        case "match":
         case "fullmatch": {
           if (isMissing(target)) return false;
-          const re = compileSafeRegex(`^(?:${String(args[0] ?? "")})$`);
+          const re =
+            node.compiledRegex ??
+            compileSafeRegex(String(args[0] ?? ""), {
+              anchored: node.method === "match",
+              fullmatch: node.method === "fullmatch",
+            });
           return re.test(String(target));
         }
         default:
@@ -683,7 +814,7 @@ function compileExpr(spec: ExprSpec): RowPredicate {
 
   const col = spec.column!;
   const getCell = (row: VariantRow, name: string): CellValue => {
-    if (!(col in row)) {
+    if (!Object.hasOwn(row, col)) {
       throw new FilterEvaluationError(`Column in rule '${name}' not found in dataset: ${col}`);
     }
     return row[col];
@@ -766,6 +897,7 @@ export class BooleanFilterTree {
   static fromYamlText(yamlText: string, key = "Filters"): BooleanFilterTree {
     const trimmed = yamlText.trim();
     if (!trimmed) return new BooleanFilterTree([]);
+    assertSafeYamlText(trimmed);
     let loaded: unknown;
     try {
       loaded = yaml.load(trimmed);

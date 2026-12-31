@@ -6,6 +6,9 @@ on:
     tags: ["v*"]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   lint-and-typecheck:
     runs-on: ubuntu-latest
@@ -66,3 +69,32 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: uv run --no-sync pytest -v -m gui
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+      - name: Install web dependencies
+        run: npm ci --ignore-scripts
+      - name: TypeScript typecheck
+        run: npm run typecheck
+      - name: Run Vitest parity, security, and benchmark suite
+        run: npm test
+      - name: Build production PWA bundle
+        run: npm run build
+      - name: Verify zero external URLs and CSP overrides in built assets
+        run: |
+          if grep -E 'https?://' dist/index.html; then
+            echo "ERROR: External URL found in web/dist/index.html"
+            exit 1
+          fi
+          grep -q "! Content-Security-Policy" dist/_headers
+          grep -q "connect-src 'none'" dist/_headers

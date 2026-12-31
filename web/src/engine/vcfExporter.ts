@@ -93,25 +93,50 @@ export function exportAnalysisToVcf(
     }
   }
 
-  // 2. Merge upstream header lines and sample order
+function sanitizeHeaderQuoted(value: string): string {
+  return value.replace(/[\r\n]+/g, " ").replace(/"/g, "'");
+}
+
+function sanitizeInfoToken(value: string): string {
+  return value.replace(/[;=\s\r\n,]+/g, "_");
+}
+
+function headerDedupKey(line: string): string {
+  const m = /^##(INFO|FORMAT|FILTER|contig)=<.*?\bID=([^,>]+)/.exec(line);
+  if (m) return `${m[1]}:${m[2]}`;
+  return line;
+}
+
+const GVI_INFO_KEYS = new Set([
+  "GVI_POOL",
+  "GVI_BACKGROUND",
+  "GVI_CAND_POS",
+  "GVI_CAND_GENE",
+  "GVI_GENE_HOM_RATIO",
+  "GVI_FLAGGED",
+  "GVI_CATEGORY",
+]);
+
+  // 2. Merge upstream header lines (deduplicated by (type, ID)) and sample order
   const mergedHeaderLines: string[] = ["##fileformat=VCFv4.2"];
-  const seenLines = new Set<string>(mergedHeaderLines);
+  const seenKeys = new Set<string>(["##fileformat=VCFv4.2"]);
   const contigOrder: string[] = [];
   const mergedSamples: string[] = [];
 
   for (const prov of provenance) {
     for (const rawLine of prov.headerLines) {
       if (rawLine.startsWith("##fileformat=")) continue;
-      let line = rawLine;
-      if (rawLine.startsWith("##contig=<")) {
-        line = rawLine.replace(/ID=([^,>]+)/, (_m, id: string) => {
+      let line = rawLine.replace(/[\r\n]+/g, " ");
+      if (line.startsWith("##contig=<")) {
+        line = line.replace(/ID=([^,>]+)/, (_m, id: string) => {
           const cid = normChrom(id);
           if (!contigOrder.includes(cid)) contigOrder.push(cid);
           return `ID=${cid}`;
         });
       }
-      if (!seenLines.has(line)) {
-        seenLines.add(line);
+      const dedupKey = headerDedupKey(line);
+      if (!seenKeys.has(dedupKey)) {
+        seenKeys.add(dedupKey);
         mergedHeaderLines.push(line);
       }
     }
@@ -121,29 +146,33 @@ export function exportAnalysisToVcf(
   }
 
   for (const gviLine of GVI_INFO_HEADERS) {
-    if (!seenLines.has(gviLine)) {
-      seenLines.add(gviLine);
+    const dedupKey = headerDedupKey(gviLine);
+    if (!seenKeys.has(dedupKey)) {
+      seenKeys.add(dedupKey);
       mergedHeaderLines.push(gviLine);
     }
   }
 
   const utcNow = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-  const version = options.version ?? "0.2.0";
-  const pools = Array.from(new Set(provenance.map((p) => p.pool))).join(",");
-  const sources = provenance.map((p) => p.filename.split(/[\\/]/).pop() ?? p.filename).join(",");
+  const version = sanitizeHeaderQuoted(options.version ?? "0.2.0");
+  const pools = sanitizeHeaderQuoted(Array.from(new Set(provenance.map((p) => p.pool))).join(","));
+  const sources = sanitizeHeaderQuoted(
+    provenance.map((p) => p.filename.split(/[\\/]/).pop() ?? p.filename).join(","),
+  );
   const filters =
     options.filterNames && options.filterNames.length > 0
-      ? options.filterNames.join(";").replace(/"/g, "'")
+      ? sanitizeHeaderQuoted(options.filterNames.join(";"))
       : "none";
   mergedHeaderLines.push(
     `##gene_variant_identifier=<Version="${version}",Date="${utcNow}",Pools="${pools}",Sources="${sources}",Filters="${filters}">`,
   );
 
-  // 3. Merge matching source VCF records across pools
+  // 3. Merge matching source VCF records across pools with aligned FORMAT fields
   interface MergedRecord {
     base: RawVcfRecord;
     infoParts: Map<string, string | true>;
-    samples: Record<string, string>;
+    formatKeys: string[];
+    samples: Map<string, Map<string, string>>;
     annos: VariantAnno[];
   }
   const merged = new Map<string, MergedRecord>();
@@ -157,24 +186,34 @@ export function exportAnalysisToVcf(
       }
       if (matchedAnnos.length === 0) continue;
 
+      const recFmtKeys = (rec.formatRaw || "GT").split(":").filter(Boolean);
       const recKey = `${rec.normChrom}\0${rec.pos}\0${rec.ref}\0${rec.alts.join(",")}`;
       let entry = merged.get(recKey);
       if (!entry) {
         entry = {
           base: rec,
-          infoParts: new Map(Object.entries(rec.infoMap)),
-          samples: {},
+          infoParts: new Map(Object.entries(rec.infoMap).filter(([k]) => !GVI_INFO_KEYS.has(k))),
+          formatKeys: [...recFmtKeys],
+          samples: new Map(),
           annos: [],
         };
         merged.set(recKey, entry);
       } else {
         for (const [k, v] of Object.entries(rec.infoMap)) {
-          if (!entry.infoParts.has(k)) entry.infoParts.set(k, v);
+          if (!GVI_INFO_KEYS.has(k) && !entry.infoParts.has(k)) entry.infoParts.set(k, v);
+        }
+        for (const fk of recFmtKeys) {
+          if (!entry.formatKeys.includes(fk)) entry.formatKeys.push(fk);
         }
       }
       entry.annos.push(...matchedAnnos);
       for (const [s, val] of Object.entries(rec.sampleValues)) {
-        entry.samples[s] = val;
+        const subVals = val.split(":");
+        const fieldMap = new Map<string, string>();
+        for (let idx = 0; idx < recFmtKeys.length; idx++) {
+          fieldMap.set(recFmtKeys[idx], subVals[idx] ?? ".");
+        }
+        entry.samples.set(s, fieldMap);
       }
     }
   }
@@ -211,7 +250,9 @@ export function exportAnalysisToVcf(
     for (const [k, v] of entry.infoParts.entries()) {
       infoEntries.push(v === true ? k : `${k}=${v}`);
     }
-    if (combined.pools.length > 0) infoEntries.push(`GVI_POOL=${combined.pools.join(",")}`);
+    if (combined.pools.length > 0) {
+      infoEntries.push(`GVI_POOL=${combined.pools.map(sanitizeInfoToken).join(",")}`);
+    }
     infoEntries.push(`GVI_BACKGROUND=${combined.background}`);
     infoEntries.push(`GVI_CAND_POS=${combined.candPos}`);
     infoEntries.push(`GVI_CAND_GENE=${combined.candGene}`);
@@ -221,8 +262,15 @@ export function exportAnalysisToVcf(
     if (combined.flagged) infoEntries.push("GVI_FLAGGED");
     infoEntries.push(`GVI_CATEGORY=${categoriesFor(combined).join(",")}`);
 
-    const fmt = entry.base.formatRaw || "GT";
-    const sampleCols = mergedSamples.map((s) => entry.samples[s] ?? "./.");
+    const fmtKeys = entry.formatKeys.length > 0 ? entry.formatKeys : ["GT"];
+    const fmt = fmtKeys.join(":");
+    const sampleCols = mergedSamples.map((s) => {
+      const fieldMap = entry.samples.get(s);
+      if (!fieldMap) {
+        return fmtKeys.map((fk) => (fk === "GT" ? "./." : ".")).join(":");
+      }
+      return fmtKeys.map((fk) => fieldMap.get(fk) ?? (fk === "GT" ? "./." : ".")).join(":");
+    });
 
     outLines.push(
       [

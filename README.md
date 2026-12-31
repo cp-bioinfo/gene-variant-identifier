@@ -67,6 +67,21 @@ gvi-gui
 
 Legacy `./gene_variant_identifier.py <pool_root>` invocation and `from lib import GeneVariantIdentifier` repo-local imports remain supported for published-research compatibility.
 
+### Local-First Web App & Offline macOS PWA (`web/`)
+
+A fully local, zero-backend TypeScript + Web Worker equivalent runs 100% inside the browser with exact cell-for-cell parity against the Python golden snapshots:
+
+```bash
+cd web
+npm ci
+npm run dev      # local development server
+npm test         # golden parity, security guardrails, and 50k-row benchmark
+npm run build    # static production bundle in web/dist/
+```
+
+- **macOS Easy Install ($0/yr, zero Gatekeeper quarantine):** Open the hosted or local app in Safari on macOS 14+ and choose **File → Add to Dock…** (or **Install App** in Chromium) to run it as a standalone offline desktop app backed by OPFS/IndexedDB workspace persistence.
+- **Public-Internet Security:** Ships with strict `connect-src 'none'` CSP headers ([web/public/_headers](web/public/_headers)), an offline service worker ([web/public/sw.js](web/public/sw.js)), and edge WAF/rate-limiting configs ([web/deploy/cloudflare-waf-rate-limit.md](web/deploy/cloudflare-waf-rate-limit.md), [web/deploy/nginx-static.conf](web/deploy/nginx-static.conf)). No genomic files are uploaded or stored on any server.
+
 ### Example filter YAML
 
 ```yaml
@@ -95,7 +110,10 @@ Legacy `gene_variant_identifier.yaml` files containing `Filters`, `Select Column
 - [Extending Importers & Exporters](docs/extending.md) — `VariantImporter` and `ResultExporter` protocols, plugin entry points, and VCF provenance.
 - [Standard Seq-Tools Comparison](docs/seq-tools-comparison.md) — mapping GVI onto `bcftools` / `SnpSift` / `awk` and practical tradeoffs.
 - [Changelog](CHANGELOG.md) — modernization milestones and explicit behavioral fixes from the legacy Python 3.6 version.
-- [Modernization Roadmap](planning/modernization-epic/GVI-001%20-%20Gene%20Variant%20Modernization%20Epic.md) — completed initiative and ticket index.
+- [Modernization Roadmap](planning/modernization-epic/GVI-001%20-%20Gene%20Variant%20Modernization%20Epic.md) — completed modernization initiative and ticket index.
+- [GUI-First & macOS Easy-Install Epic](planning/gui-first-epic/GVI-100%20-%20GUI-First%20Experience%20and%20macOS%20Easy-Install%20Epic.md) — complete GUI-first UX plan and macOS distribution ADR.
+- [Public-Internet Local-First Web App Epic](planning/web-app-epic/GVI-200%20-%20Public-Internet-Safe%20Local-First%20Web%20App%20Epic.md) — zero-egress architecture, threat model, and implementation index.
+- [Web Performance & WASM Upgrade Seam](web/docs/performance-and-wasm.md) — 50k-variant benchmark results and cohort scaling guidance.
 
 ## Development
 

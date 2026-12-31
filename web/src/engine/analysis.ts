@@ -181,7 +181,13 @@ export function analyseVariants(
 
   const idxCols = baseCols.filter((col) => col !== COL.sample && col !== COL.pool);
   const sortedPools = Array.from(rowsByPool.keys()).sort(natsortCompare);
-  const sheets: Record<string, DataTable> = {};
+  const summaryTitles = new Set<string>([
+    COLUMNS[COL.background].title,
+    COLUMNS[COL.cand_pos].title,
+    COLUMNS[COL.cand_gene].title,
+    COLUMNS[COL.flagged_gene].title,
+  ]);
+  const sheets: Record<string, DataTable> = Object.create(null);
   const sheetOrder: string[] = [];
 
   for (const pool of sortedPools) {
@@ -190,26 +196,28 @@ export function analyseVariants(
       new Set(poolRows.map((r) => String(r[COL.sample] ?? ""))),
     ).sort(lexicalCompare);
 
-    const grouped = new Map<string, { base: VariantRow; counts: Record<string, number> }>();
+    const grouped = new Map<string, { base: VariantRow; counts: Map<string, number> }>();
     for (const row of poolRows) {
       const key = idxCols.map((col) => `${typeof row[col]}:${String(row[col])}`).join("\u001f");
       let entry = grouped.get(key);
       if (!entry) {
-        const base: VariantRow = {};
+        const base: VariantRow = Object.create(null);
         for (const col of idxCols) base[col] = row[col] ?? null;
-        const counts: Record<string, number> = {};
-        for (const s of poolSamples) counts[s] = 0;
+        const counts = new Map<string, number>();
+        for (const s of poolSamples) counts.set(s, 0);
         entry = { base, counts };
         grouped.set(key, entry);
       }
       const sampleName = String(row[COL.sample] ?? "");
-      entry.counts[sampleName] = (entry.counts[sampleName] ?? 0) + 1;
+      entry.counts.set(sampleName, (entry.counts.get(sampleName) ?? 0) + 1);
     }
 
-    const pivotedRows = Array.from(grouped.values()).map(({ base, counts }) => ({
-      ...base,
-      ...counts,
-    }));
+    const pivotedRows = Array.from(grouped.values()).map(({ base, counts }) => {
+      const out: VariantRow = Object.create(null);
+      for (const col of idxCols) out[col] = base[col];
+      for (const [s, count] of counts.entries()) out[s] = count;
+      return out;
+    });
 
     const sortedPivoted = sortRows(pivotedRows, [
       { col: COL.chromo, ascending: true },
@@ -217,11 +225,12 @@ export function analyseVariants(
       { col: COL.hh, ascending: false },
     ]);
 
-    sheets[pool] = {
+    const poolSheetKey = summaryTitles.has(pool) ? `Pool: ${pool}` : pool;
+    sheets[poolSheetKey] = {
       columns: [...idxCols, ...poolSamples],
       rows: sortedPivoted,
     };
-    sheetOrder.push(pool);
+    sheetOrder.push(poolSheetKey);
   }
 
   // 7. Summary sheets

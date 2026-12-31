@@ -5,10 +5,10 @@
 
 import yaml from "js-yaml";
 import { analyseVariants, type AnalysisOutput } from "./analysis.ts";
-import { COL, COLUMN_KEYS, DEFAULT_HOM_VALUE, natsortCompare, type VariantRow } from "./columns.ts";
-import { BooleanFilterTree, type RuleAudit, type RuleSpec } from "./filterTree.ts";
+import { COL, COLUMN_KEYS, DEFAULT_HOM_VALUE, lexicalCompare, natsortCompare, type VariantRow } from "./columns.ts";
+import { BooleanFilterTree, FilterConfigError, type RuleAudit, type RuleSpec } from "./filterTree.ts";
 import { buildFlaggedGenesTable, type FlaggedGeneList } from "./flaggedGenes.ts";
-import { DEFAULT_LIMITS, GuardrailError, type EngineLimits } from "./limits.ts";
+import { assertSafeYamlText, DEFAULT_LIMITS, GuardrailError, type EngineLimits } from "./limits.ts";
 import { isSnpEffText, parseSnpEffText } from "./snpeffParser.ts";
 import { decodeVcfBytes, isVcfText, parseVcfText, type VcfSourceProvenance } from "./vcfParser.ts";
 
@@ -44,12 +44,14 @@ export interface PipelineRunResult {
   readonly analysis: AnalysisOutput;
   readonly vcfProvenance: readonly VcfSourceProvenance[];
   readonly aggregatedAudits: readonly RuleAudit[];
+  readonly appliedFilterNames: readonly string[];
   readonly totalInputRows: number;
   readonly skippedFiles: readonly string[];
   readonly elapsedMs: number;
 }
 
 export function parseLegacyConfigYaml(text: string): LegacyYamlConfig {
+  assertSafeYamlText(text);
   const loaded = yaml.load(text);
   if (!loaded || typeof loaded !== "object") {
     return { filters: [], selectColumns: [] };
@@ -60,6 +62,9 @@ export function parseLegacyConfigYaml(text: string): LegacyYamlConfig {
   }
   const obj = loaded as Record<string, unknown>;
   const rawFilters = obj["Filters"];
+  if (rawFilters !== undefined && rawFilters !== null && !Array.isArray(rawFilters)) {
+    throw new FilterConfigError("Expected list under 'Filters' in config YAML.");
+  }
   const tree = Array.isArray(rawFilters) ? new BooleanFilterTree(rawFilters) : new BooleanFilterTree([]);
   const rawSelect = obj["Select Columns"];
   const selectColumns = Array.isArray(rawSelect) ? rawSelect.map(String) : [];
@@ -105,20 +110,26 @@ export function runPipeline(
   }
 
   const allRows: VariantRow[] = [];
-  let canonicalColumns: string[] = [];
+  const canonicalColumns: string[] = [];
+  const canonicalSet = new Set<string>();
+  const addColumns = (cols: readonly string[]) => {
+    for (const c of cols) {
+      if (!canonicalSet.has(c)) {
+        canonicalSet.add(c);
+        canonicalColumns.push(c);
+      }
+    }
+  };
   const vcfProvenance: VcfSourceProvenance[] = [];
   const skippedFiles: string[] = [];
   let totalInputRows = 0;
 
-  const auditMap = new Map<string, { before: number; after: number }>();
-  for (const rule of filterTree.rules) {
-    auditMap.set(rule.name, { before: 0, after: 0 });
-  }
+  const auditTotals = filterTree.rules.map(() => ({ before: 0, after: 0 }));
 
-  // Deterministic ordering by natsorted pool, then filename
+  // Deterministic ordering by natsorted pool, then lexical filename
   const orderedFiles = [...request.files].sort((a, b) => {
     const pCmp = natsortCompare(a.pool, b.pool);
-    return pCmp !== 0 ? pCmp : a.filename.localeCompare(b.filename);
+    return pCmp !== 0 ? pCmp : lexicalCompare(a.filename, b.filename);
   });
 
   for (let i = 0; i < orderedFiles.length; i++) {
@@ -146,13 +157,10 @@ export function runPipeline(
       }
       vcfProvenance.push(parsed.provenance);
       totalInputRows += parsed.inputRows;
-      if (canonicalColumns.length === 0) canonicalColumns = [...parsed.columns];
-      for (const a of parsed.audits) {
-        const agg = auditMap.get(a.name);
-        if (agg) {
-          agg.before += a.before;
-          agg.after += a.after;
-        }
+      addColumns(parsed.columns);
+      for (let rIdx = 0; rIdx < parsed.audits.length && rIdx < auditTotals.length; rIdx++) {
+        auditTotals[rIdx].before += parsed.audits[rIdx].before;
+        auditTotals[rIdx].after += parsed.audits[rIdx].after;
       }
       if (allRows.length + parsed.rows.length > limits.maxTotalRows) {
         throw new GuardrailError(`Total variant rows exceeded limit (${limits.maxTotalRows}).`);
@@ -169,13 +177,10 @@ export function runPipeline(
         continue;
       }
       totalInputRows += parsed.inputRows;
-      if (canonicalColumns.length === 0) canonicalColumns = [...parsed.columns];
-      for (const a of parsed.audits) {
-        const agg = auditMap.get(a.name);
-        if (agg) {
-          agg.before += a.before;
-          agg.after += a.after;
-        }
+      addColumns(parsed.columns);
+      for (let rIdx = 0; rIdx < parsed.audits.length && rIdx < auditTotals.length; rIdx++) {
+        auditTotals[rIdx].before += parsed.audits[rIdx].before;
+        auditTotals[rIdx].after += parsed.audits[rIdx].after;
       }
       if (allRows.length + parsed.rows.length > limits.maxTotalRows) {
         throw new GuardrailError(`Total variant rows exceeded limit (${limits.maxTotalRows}).`);
@@ -202,8 +207,8 @@ export function runPipeline(
     homValue: request.homValue ?? DEFAULT_HOM_VALUE,
   });
 
-  const aggregatedAudits: RuleAudit[] = filterTree.rules.map((rule) => {
-    const agg = auditMap.get(rule.name) ?? { before: 0, after: 0 };
+  const aggregatedAudits: RuleAudit[] = filterTree.rules.map((rule, rIdx) => {
+    const agg = auditTotals[rIdx] ?? { before: 0, after: 0 };
     return {
       name: rule.name,
       before: agg.before,
@@ -221,6 +226,7 @@ export function runPipeline(
     analysis,
     vcfProvenance,
     aggregatedAudits,
+    appliedFilterNames: filterTree.rules.map((r) => r.name),
     totalInputRows,
     skippedFiles,
     elapsedMs: performance.now() - t0,

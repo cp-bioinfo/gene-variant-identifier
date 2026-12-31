@@ -8,7 +8,6 @@
  * - formula-injection neutralization on untrusted string cells
  */
 
-import ExcelJS from "exceljs";
 import type { AnalysisOutput } from "./analysis.ts";
 import { COL, COLUMNS, outputColumnTitle } from "./columns.ts";
 import { neutralizeFormulaCell } from "./limits.ts";
@@ -64,6 +63,7 @@ export function colIndexToLetter(zeroBasedIdx: number): string {
 }
 
 export async function exportAnalysisToXlsx(analysis: AnalysisOutput): Promise<Uint8Array> {
+  const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
   wb.creator = "Gene Variant Identifier (Local-First Web App)";
   wb.created = new Date();
@@ -82,9 +82,9 @@ export async function exportAnalysisToXlsx(analysis: AnalysisOutput): Promise<Ui
     });
 
     ws.columns = table.columns.map((colKey) => {
-      const meta = COLUMNS[colKey];
+      const meta = Object.hasOwn(COLUMNS, colKey) ? COLUMNS[colKey] : undefined;
       return {
-        header: outputColumnTitle(colKey),
+        header: neutralizeFormulaCell(outputColumnTitle(colKey)),
         key: colKey,
         width: DEFAULT_COL_WIDTH,
         style: meta?.xlsxNumFormat ? { numFmt: meta.xlsxNumFormat } : undefined,
@@ -116,7 +116,8 @@ export async function exportAnalysisToXlsx(analysis: AnalysisOutput): Promise<Ui
       const endColLetter = colIndexToLetter(colCount - 1);
       const rangeRef = `A2:${endColLetter}${rowCount + 1}`;
 
-      for (const rule of HIGHLIGHT_RULES) {
+      for (let rIdx = 0; rIdx < HIGHLIGHT_RULES.length; rIdx++) {
+        const rule = HIGHLIGHT_RULES[rIdx];
         const colIdx = table.columns.indexOf(rule.col);
         if (colIdx < 0) continue;
         const colLetter = colIndexToLetter(colIdx);
@@ -125,7 +126,7 @@ export async function exportAnalysisToXlsx(analysis: AnalysisOutput): Promise<Ui
           rules: [
             {
               type: "expression",
-              priority: 1,
+              priority: rIdx + 1,
               formulae: [`$${colLetter}2>0`],
               style: {
                 fill: {

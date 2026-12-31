@@ -20,9 +20,10 @@
 | Core pipeline & pure analysis | `src/gvi/gene_variant_identifier.py`, `src/gvi/analysis.py`, `src/gvi/columns.py`, `src/gvi/utils.py` |
 | Filters, importers, exporters, plugins | `src/gvi/filters/`, `src/gvi/importers/`, `src/gvi/exporters/`, `src/gvi/protocols.py`, `src/gvi/registry.py` |
 | CLI, GUI & legacy entry point | `src/gvi/cli.py`, `src/gvi/gui/`, `gene_variant_identifier.py`, `lib/__init__.py` (compat shim) |
-| Characterization & unit tests | `tests/`, `tests/fixtures/`, `tests/golden/` |
-| User & contributor docs | `README.md`, `docs/`, `examples/`, `CHANGELOG.md` |
-| Modernization roadmap & tickets | `planning/modernization-epic/GVI-001 - Gene Variant Modernization Epic.md` |
+| Local-first web app & offline PWA | `web/src/engine/`, `web/src/worker/`, `web/src/components/`, `web/public/`, `web/deploy/` |
+| Characterization & unit tests | `tests/`, `tests/fixtures/`, `tests/golden/`, `web/src/engine/__tests__/` |
+| User & contributor docs | `README.md`, `docs/`, `examples/`, `CHANGELOG.md`, `web/docs/` |
+| Roadmaps & epic tickets | `planning/modernization-epic/`, `planning/gui-first-epic/`, `planning/web-app-epic/` |
 | Environment, packaging & CI | `pyproject.toml`, `uv.lock`, `Makefile`, `Dockerfile`, `packaging/`, `.github/workflows/ci.yml` |
 
 ## Make bounded changes
