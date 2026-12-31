@@ -55,13 +55,13 @@ FLOAT64_DEFAULT = -1.0
 COLUMNS = {
 
     # SnpEff TXT Format
-    chromo: ColumnMeta('Chromo', CATEGORY, None, None, None),
-    pos: ColumnMeta('Position', UINT64, None, None, UINT64_DEFAULT),
-    ref: ColumnMeta('Reference', CATEGORY, None, None, None),
-    change: ColumnMeta('Change', CATEGORY, None, None, None),
+    chromo: ColumnMeta('Chromo', CATEGORY, ['CHROM'], None, None),
+    pos: ColumnMeta('Position', UINT64, ['POS'], None, UINT64_DEFAULT),
+    ref: ColumnMeta('Reference', CATEGORY, ['REF'], None, None),
+    change: ColumnMeta('Change', CATEGORY, ['ALT'], None, None),
     change_type: ColumnMeta('Change_type', CATEGORY, None, None, None),
     hh: ColumnMeta('Homozygous', CATEGORY, None, None, None),
-    qual: ColumnMeta('Quality', FLOAT64, None, None, FLOAT64_DEFAULT),
+    qual: ColumnMeta('Quality', FLOAT64, ['QUAL'], None, FLOAT64_DEFAULT),
     cov: ColumnMeta('Coverage', UINT64, None, None, UINT64_DEFAULT),
     warns: ColumnMeta('Warnings', OBJECT, ['WARNINGS'], None, OBJECT_DEFAULT),
     errors: ColumnMeta('Errors', OBJECT, ['ERRORS'], None, OBJECT_DEFAULT),
