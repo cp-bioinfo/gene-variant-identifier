@@ -7,12 +7,15 @@ from typing import Any
 
 import yaml
 
+DEFAULT_CONFIG_FILENAME = "gene_variant_identifier.yaml"
+LEGACY_CONFIG_FILENAME = "gene_compare.yaml"
+
 
 class ConfigImporter:
     def __init__(
         self,
         path: str | Sequence[str] | None = None,
-        filename: str = "gene_variant_identifier.yaml",
+        filename: str = DEFAULT_CONFIG_FILENAME,
     ) -> None:
         if path is None:
             parts: list[str] = []
@@ -21,9 +24,18 @@ class ConfigImporter:
         else:
             parts = list(path)
 
-        relative_path = os.path.join(*parts, filename)
-        config_files = glob.glob(os.path.abspath(relative_path))
-        self.config_file: str | None = config_files[0] if config_files else None
+        candidates = (
+            (filename, LEGACY_CONFIG_FILENAME)
+            if filename == DEFAULT_CONFIG_FILENAME
+            else (filename,)
+        )
+        self.config_file: str | None = None
+        for candidate in candidates:
+            relative_path = os.path.join(*parts, candidate)
+            config_files = sorted(glob.glob(os.path.abspath(relative_path)))
+            if config_files:
+                self.config_file = config_files[0]
+                break
 
     def load(self) -> dict[str, Any]:
         if not self.config_file:

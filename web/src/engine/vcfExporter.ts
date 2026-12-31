@@ -218,6 +218,23 @@ const GVI_INFO_KEYS = new Set([
     }
   }
 
+  // Synthesize missing ##contig headers for contig-less core-facility VCFs so
+  // records sort cleanly by contig and remain tabix-indexable.
+  const observedMissingContigs = Array.from(
+    new Set(Array.from(merged.values(), (e) => e.base.normChrom)),
+  )
+    .filter((cid) => !contigOrder.includes(cid))
+    .sort();
+  for (const cid of observedMissingContigs) {
+    contigOrder.push(cid);
+    const contigLine = `##contig=<ID=${cid}>`;
+    const key = headerDedupKey(contigLine);
+    if (!seenKeys.has(key)) {
+      seenKeys.add(key);
+      mergedHeaderLines.push(contigLine);
+    }
+  }
+
   const contigIdx = new Map(contigOrder.map((cid, idx) => [cid, idx]));
   const sortedEntries = Array.from(merged.values()).sort((a, b) => {
     const ca = contigIdx.get(a.base.normChrom) ?? contigOrder.length;

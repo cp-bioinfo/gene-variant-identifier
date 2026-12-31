@@ -209,6 +209,22 @@ class TestImportersCharacterization(unittest.TestCase):
         missing = FlaggedGenesImporter(path=root, filename="does_not_exist.xlsx").load()
         self.assertIsNone(missing)
 
+    def test_config_importer_falls_back_to_legacy_gene_compare_yaml(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            legacy_path = os.path.join(tmp, "gene_compare.yaml")
+            with open(legacy_path, "w", encoding="utf-8") as fh:
+                fh.write("Flagged Genes Details: yes\nSelect Columns: [chromo, pos]\n")
+            loaded = ConfigImporter(path=tmp).load()
+            self.assertEqual(loaded["Flagged Genes Details"], True)
+            self.assertEqual(loaded["Select Columns"], ["chromo", "pos"])
+
+            # Modern filename takes precedence when both exist
+            modern_path = os.path.join(tmp, "gene_variant_identifier.yaml")
+            with open(modern_path, "w", encoding="utf-8") as fh:
+                fh.write("Select Columns: [gene_id]\n")
+            loaded_modern = ConfigImporter(path=tmp).load()
+            self.assertEqual(loaded_modern["Select Columns"], ["gene_id"])
+
 
 if __name__ == "__main__":
     unittest.main()

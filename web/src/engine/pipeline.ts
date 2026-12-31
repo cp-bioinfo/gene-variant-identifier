@@ -50,6 +50,16 @@ export interface PipelineRunResult {
   readonly elapsedMs: number;
 }
 
+function parseYamlBool(val: unknown): boolean | undefined {
+  if (typeof val === "boolean") return val;
+  if (typeof val === "string") {
+    const lower = val.trim().toLowerCase();
+    if (lower === "yes" || lower === "y" || lower === "true" || lower === "on") return true;
+    if (lower === "no" || lower === "n" || lower === "false" || lower === "off") return false;
+  }
+  return undefined;
+}
+
 export function parseLegacyConfigYaml(text: string): LegacyYamlConfig {
   assertSafeYamlText(text);
   const loaded = yaml.load(text);
@@ -70,8 +80,7 @@ export function parseLegacyConfigYaml(text: string): LegacyYamlConfig {
   const selectColumns = Array.isArray(rawSelect) ? rawSelect.map(String) : [];
   const flaggedGenesPath =
     typeof obj["Flagged Genes Path"] === "string" ? obj["Flagged Genes Path"] : undefined;
-  const flaggedGenesDetails =
-    typeof obj["Flagged Genes Details"] === "boolean" ? obj["Flagged Genes Details"] : undefined;
+  const flaggedGenesDetails = parseYamlBool(obj["Flagged Genes Details"]);
 
   return {
     filters: tree.rules.map((r) => r.spec),

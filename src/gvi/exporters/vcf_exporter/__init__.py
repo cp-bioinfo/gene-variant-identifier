@@ -325,6 +325,13 @@ class VcfExporter:
                             fmt_key: sample_data[fmt_key] for fmt_key in sample_data
                         }
 
+        # Synthesize missing ##contig headers for contig-less core-facility VCFs so
+        # pysam/htslib record creation and tabix coordinate sorting always succeed.
+        for chrom in sorted({k[0] for k in merged_records}):
+            if chrom not in header.contigs:
+                header.contigs.add(chrom)
+                contig_order[chrom] = len(contig_order)
+
         sorted_keys = sorted(
             merged_records.keys(),
             key=lambda k: (contig_order.get(k[0], len(contig_order)), k[1], k[2], k[3]),

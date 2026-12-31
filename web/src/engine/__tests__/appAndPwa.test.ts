@@ -337,4 +337,33 @@ describe("Demo datasets, YAML/Flagged-Genes round-trips, and PWA security config
     expect(extractLocalBridgeToken("127.0.0.1", "#token=short")).toBeNull();
     expect(extractLocalBridgeToken("127.0.0.1", "")).toBeNull();
   });
+
+  it("parses YAML 1.1 yes/no booleans and synthesizes missing ##contig headers on VCF export", () => {
+    const cfgYes = parseLegacyConfigYaml("Flagged Genes Details: yes\nSelect Columns: [chromo, pos]\n");
+    expect(cfgYes.flaggedGenesDetails).toBe(true);
+    const cfgNo = parseLegacyConfigYaml("Flagged Genes Details: no\n");
+    expect(cfgNo.flaggedGenesDetails).toBe(false);
+
+    const enc = new TextEncoder();
+    const contiglessVcf = [
+      "##fileformat=VCFv4.2",
+      '##INFO=<ID=VARTYPE,Number=A,Type=String,Description="Variant type">',
+      '##INFO=<ID=HOM,Number=0,Type=Flag,Description="Hom">',
+      "##INFO=<ID=ANN,Number=.,Type=String,Description=\"Functional annotations: 'Effect | Effect_Impact | Gene_Name | Gene_ID'\">",
+      '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">',
+      "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ts1",
+      "2\t500\t.\tC\tT\t90\tPASS\tVARTYPE=SNP;HOM;ANN=STOP_GAINED|HIGH|G2|AT2G00002\tGT\t1/1",
+      "1\t100\t.\tG\tA\t95\tPASS\tVARTYPE=SNP;HOM;ANN=STOP_GAINED|HIGH|G1|AT1G00001\tGT\t1/1",
+    ].join("\n");
+    const res = runPipeline({
+      files: [{ pool: "pool_1", filename: "s1.vcf", data: enc.encode(contiglessVcf) }],
+      limits: DEFAULT_LIMITS,
+    });
+    const outText = new TextDecoder().decode(exportAnalysisToVcf(res.analysis, res.vcfProvenance));
+    expect(outText).toContain("##contig=<ID=chr1>");
+    expect(outText).toContain("##contig=<ID=chr2>");
+    const dataLines = outText.split("\n").filter((l) => l && !l.startsWith("#"));
+    expect(dataLines[0]!.startsWith("chr1\t100\t")).toBe(true);
+    expect(dataLines[1]!.startsWith("chr2\t500\t")).toBe(true);
+  });
 });

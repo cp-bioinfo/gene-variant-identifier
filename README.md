@@ -26,15 +26,17 @@ Designed for forward-genetic screens, EMS mutagenesis cohorts, bulked-segregant 
 
 ## Why researchers use GVI
 
-When screening multiple mutant pools against a shared genetic background, raw SnpEff or VCF tables quickly accumulate tens of thousands of benign background SNPs alongside a handful of causal mutations. GVI encodes the exact multi-pool comparison logic in one reproducible, auditable step:
+In forward-genetic whole-genome resequencing (WGS) screens—such as *Arabidopsis* EMS mutagenesis across multiple M2 pools alongside unmutagenized parental lines—each sequenced mutant carries dozens to hundreds of homozygous mutations, most of which are shared parental background polymorphisms or benign calls. At the same time, modern sequencing cores deliver SnpEff/SnpSift annotations packed inside semicolon-delimited VCF `INFO` fields (`EFF`/`ANN`) rather than clean spreadsheet tables, with `Gene_ID` placement varying across reference annotations (e.g., `TAIR10.1` vs. `Ensembl`).
 
-| Metric | Column key | Exact definition | Highlight | Purpose |
+GVI unpacks both legacy `.snpeff` tables and raw SnpEff-annotated `.vcf`/`.vcf.gz` files into clean columns, restores explicit `Hom`/`Het` zygosity calls and normalized `Gene_ID` values, and encodes the exact multi-pool comparison logic in one reproducible, auditable step:
+
+| Metric | Column key | Exact definition | Highlight | Biological meaning |
 |---|---|---|---|---|
-| **Background** | `background` | `nunique(pool \| chromo, pos) − 1` | Gray (`#808080`) | Variants shared across distinct pools; separated onto `Background` and excluded from candidate summaries. |
-| **Candidate: Positional** | `cand_pos` | `nunique(sample \| pool, chromo, pos) − 1` | Yellow (`#FFFA91`) | Recurrent hits at the exact locus **within a single pool** (non-background). |
-| **Candidate: Gene** | `cand_gene` | `nunique(sample \| gene_id) − 1` | Green (`#A9E894`) | Independent alleles converging on the same gene **across all pools** (non-background). |
+| **Background** | `background` | `nunique(pool \| chromo, pos) − 1` | Gray (`#808080`) | Parental or starting-background polymorphisms shared across distinct pools; separated onto `Background` and excluded from candidate summaries. |
+| **Candidate: Positional** | `cand_pos` | `nunique(sample \| pool, chromo, pos) − 1` | Yellow (`#FFFA91`) | **Sibling comparisons within a pool:** recurrent hits at the exact nucleotide coordinate shared by mutants from the same M2 mutagenesis pool (non-background). |
+| **Candidate: Gene** | `cand_gene` | `nunique(sample \| gene_id) − 1` | Green (`#A9E894`) | **Independent allelic convergence across pools:** distinct mutant lines hitting the same gene across independent pools (non-background). |
 | **Gene Hit Homozygosity** | `cand_gene_hom_ratio` | `count(hh == Hom \| gene_id) / total` | `0%` format | Fraction of homozygous hits per gene (omitted when `hom_value` is absent). |
-| **Flagged Gene** | `flagged_gene` | Join against curated genes-of-interest workbook | Dedicated sheet | Surfaces hits inside known pathways or candidate gene lists with optional per-pathway detail columns. |
+| **Flagged Gene** | `flagged_gene` | Join against curated genes-of-interest workbook | Dedicated sheet | Highlights hits in known pathway lists (e.g., organelle biogenesis, autophagy, hormone signaling) with optional per-pathway boolean columns. |
 
 Row highlight precedence in both `.xlsx` and the interactive table is strictly **Background (gray) > Candidate: Positional (yellow) > Candidate: Gene (green)**.
 
@@ -85,13 +87,15 @@ Optional extras: `pip install ".[xls]"` (legacy `.xls` workbooks via `xlrd`), `p
 
 ```text
 experiment_pools/
-├── gene_variant_identifier.yaml   # optional legacy config (auto-discovered)
-├── flagged_genes.xlsx             # optional multi-sheet genes of interest
-├── pool_1/
-│   ├── sample_a.txt               # SnpEff TXT/TSV or SnpEff-annotated VCF / BGZF .vcf.gz
-│   └── sample_b.txt
-└── pool_2/
-    └── sample_c.vcf.gz
+├── gene_variant_identifier.yaml   # optional config (also auto-discovers legacy gene_compare.yaml)
+├── genes of interest.xlsx         # optional multi-sheet genes of interest workbook
+├── Parental_Control/              # unmutagenized wild-type / starting background line(s)
+│   └── control.filter.snp.snpEff.vcf
+├── M2_Pool_1/                     # sibling mutants isolated from the same mutagenesis pool
+│   ├── mutant_a.snpeff            # SnpEff TXT/TSV or SnpEff-annotated VCF / BGZF .vcf.gz
+│   └── mutant_b.snpeff
+└── M2_Pool_2/                     # independent mutagenesis pool for across-pool gene convergence
+    └── mutant_c.vcf.gz
 ```
 
 #### Common commands
@@ -142,31 +146,38 @@ Repo-local `from lib import GeneVariantIdentifier` imports also continue to work
 Filter rules are validated with **Pydantic v2** (Python) and **Zod v4** (TypeScript), run sequentially with per-rule attrition audit counts, support compound `and` / `or` / `not` trees, and include AST-validated `expr:` predicates with zero `eval()` execution:
 
 ```yaml
-- name: Minimum Quality
+- name: Protein Coding Only
   include:
-    column: qual
-    ge: 30.0
-- name: Minimum Coverage
-  include:
-    column: cov
-    gt: 5
-- name: Exclude Synonymous
-  exclude:
-    column: effect
-    eq: SYNONYMOUS_CODING
-- name: High or Moderate Impact
+    column: bio_type
+    eq: protein_coding
+- name: EMS Transitions Only (C>T or G>A, including IUPAC ambiguity codes)
   include:
     or:
-      - column: effect_impact
-        eq: HIGH
-      - column: effect_impact
-        eq: MODERATE
+      - and:
+          - { column: ref, eq: C }
+          - { column: change, matches: "^[TYWKBDH]$" }
+      - and:
+          - { column: ref, eq: G }
+          - { column: change, matches: "^[ARWMDHV]$" }
+- name: Exclude Synonymous & Intergenic
+  include:
+    column: effect
+    ne: SYNONYMOUS_CODING
+- name: Exclude Upstream & Untranslated Regions
+  exclude:
+    or:
+      - { column: effect, startswith: UPSTREAM }
+      - { column: effect, startswith: UTR }
+- name: Nuclear Chromosomes 1-5 Only
+  include:
+    column: chromo
+    matches: "^.*[1-5]$"
 - name: Safe Expression Predicate
   include:
     expr: "10 < qual < 200 and effect in ('STOP_GAINED', 'SPLICE_SITE_ACCEPTOR')"
 ```
 
-Legacy `gene_variant_identifier.yaml` files with `Filters`, `Select Columns`, `Flagged Genes Path`, and `Flagged Genes Details` continue to work unchanged; explicit CLI flags override YAML keys. See [docs/filters.md](docs/filters.md) for the full operator reference and opt-in `df.gvi_filter` pandas accessor.
+Legacy `gene_variant_identifier.yaml` (and older `gene_compare.yaml`) files with `Filters`, `Select Columns`, `Flagged Genes Path`, and `Flagged Genes Details` (including YAML 1.1 `yes`/`no`) continue to work unchanged; explicit CLI flags override YAML keys. See [docs/filters.md](docs/filters.md) for the full operator reference and opt-in `df.gvi_filter` pandas accessor.
 
 ---
 

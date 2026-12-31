@@ -7,6 +7,7 @@ import shutil
 import tempfile
 import unittest
 
+import pysam
 from pysam import VariantFile
 from typer.testing import CliRunner
 
@@ -113,6 +114,33 @@ class TestVcfExporter(unittest.TestCase):
             )
             with self.assertRaisesRegex(ValueError, "VCF export requires VCF inputs"):
                 gvi.apply()
+
+    def test_vcf_exporter_synthesizes_missing_contigs_for_tabix_indexing(self):
+        """Core-facility VCFs often omit ##contig headers; exporter synthesizes them cleanly."""
+        vcf_no_contigs = (
+            "##fileformat=VCFv4.2\n"
+            '##INFO=<ID=VARTYPE,Number=A,Type=String,Description="Variant type">\n'
+            '##INFO=<ID=HOM,Number=0,Type=Flag,Description="Hom">\n'
+            "##INFO=<ID=ANN,Number=.,Type=String,Description=\"Functional annotations: 'Effect | Effect_Impact | Gene_Name | Gene_ID'\">\n"
+            '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\n'
+            "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ts1\n"
+            "2\t500\t.\tC\tT\t90\tPASS\tVARTYPE=SNP;HOM;ANN=STOP_GAINED|HIGH|G2|AT2G00002\tGT\t1/1\n"
+            "1\t100\t.\tG\tA\t95\tPASS\tVARTYPE=SNP;HOM;ANN=STOP_GAINED|HIGH|G1|AT1G00001\tGT\t1/1\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            p1 = os.path.join(tmp, "pool_a")
+            os.makedirs(p1)
+            with open(os.path.join(p1, "s1.vcf"), "w", encoding="utf-8") as fh:
+                fh.write(vcf_no_contigs)
+            out_gz = os.path.join(tmp, "out.vcf.gz")
+            gvi = GeneVariantIdentifier(tmp, output_basename=out_gz, exporter_format="vcf.gz")
+            written = gvi.apply()
+            pysam.tabix_index(written, preset="vcf", force=True)
+            with pysam.VariantFile(written) as vf:
+                self.assertEqual(list(vf.header.contigs), ["chr1", "chr2"])
+                self.assertEqual(
+                    [(r.chrom, r.pos) for r in vf.fetch()], [("chr1", 100), ("chr2", 500)]
+                )
 
 
 if __name__ == "__main__":
