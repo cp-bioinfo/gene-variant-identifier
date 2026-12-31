@@ -24,6 +24,7 @@ dependencies = [
 [project.scripts]
 gene-variant-identifier = "gvi.cli:main"
 gvi = "gvi.cli:main"
+gvi-gui = "gvi.gui:main"
 
 [project.optional-dependencies]
 gui = ["PySide6>=6.8"]
