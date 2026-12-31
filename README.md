@@ -262,7 +262,7 @@ If you use Gene Variant Identifier in published research, please cite the softwa
   author  = {Phillips, Chris},
   title   = {{Gene Variant Identifier}: Multi-pool genetic variant comparison and provenance-preserving triage},
   version = {0.2.0},
-  url     = {https://github.com/cp-bioinfo/gene-compare},
+  url     = {https://github.com/cp-bioinfo/gene-variant-identifier},
   license = {MIT}
 }
 ```

@@ -36,9 +36,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/cp-bioinfo/gene-compare"
-Repository = "https://github.com/cp-bioinfo/gene-compare"
-Issues = "https://github.com/cp-bioinfo/gene-compare/issues"
+Homepage = "https://github.com/cp-bioinfo/gene-variant-identifier"
+Repository = "https://github.com/cp-bioinfo/gene-variant-identifier"
+Issues = "https://github.com/cp-bioinfo/gene-variant-identifier/issues"
 
 [project.scripts]
 gene-variant-identifier = "gvi.cli:main"

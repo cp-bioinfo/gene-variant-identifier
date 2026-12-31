@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       base_path:
-        description: "Base URL path (use '/gene-compare/' for GitHub Pages project site or '/' for custom domain)"
+        description: "Base URL path (use '/gene-variant-identifier/' for GitHub Pages project site or '/' for custom domain)"
         required: true
-        default: "/gene-compare/"
+        default: "/gene-variant-identifier/"
         type: string
 
 permissions:

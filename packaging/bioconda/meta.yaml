@@ -49,12 +49,12 @@ test:
     - gene-variant-identifier --help
 
 about:
-  home: https://github.com/cp-bioinfo/gene-compare
+  home: https://github.com/cp-bioinfo/gene-variant-identifier
   license: MIT
   license_family: MIT
   license_file: LICENSE
   summary: Compare pools of genetic variants to separate background mutations from positional and gene-level candidates.
-  dev_url: https://github.com/cp-bioinfo/gene-compare
+  dev_url: https://github.com/cp-bioinfo/gene-variant-identifier
 
 extra:
   recipe-maintainers:

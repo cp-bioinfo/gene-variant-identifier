@@ -5,8 +5,8 @@ class GeneVariantIdentifier < Formula
   include Language::Python::Virtualenv
 
   desc "Compare multiple pools of genetic variants to identify candidate mutations"
-  homepage "https://github.com/cp-bioinfo/gene-compare"
-  url "https://github.com/cp-bioinfo/gene-compare/archive/refs/tags/v0.2.0.tar.gz"
+  homepage "https://github.com/cp-bioinfo/gene-variant-identifier"
+  url "https://github.com/cp-bioinfo/gene-variant-identifier/archive/refs/tags/v0.2.0.tar.gz"
   sha256 "b839fe23cd674be7cc9c65d99e22380fa7ce6dc4510082aa72bbb354bb9f72f9"
   license "MIT"
 
