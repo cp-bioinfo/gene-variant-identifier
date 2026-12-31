@@ -268,4 +268,22 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
     await expect(qv.getByText(/Showing matches 1–1 of 1/)).toBeVisible();
     await expect(qv.locator(".quickview-lineno").first()).toHaveText("112");
   });
+
+  test("info tooltips stay strictly within the viewport on narrow wrapped layouts", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 760, height: 700 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Skip" }).click();
+
+    await page.getByRole("button", { name: "About local auto-save" }).click();
+    const tooltip = page.getByRole("tooltip");
+    await expect(tooltip).toBeVisible();
+    const box = await tooltip.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(8);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(760 - 8);
+    expect(box!.y).toBeGreaterThanOrEqual(8);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(700 - 8);
+  });
 });
