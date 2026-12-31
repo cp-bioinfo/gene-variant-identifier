@@ -1,9 +1,10 @@
-import os
 import glob
+import os
+
 import yaml
 
 
-class ConfigImporter(object):
+class ConfigImporter:
     def __init__(self, path=None, filename="gene_variant_identifier.yaml"):
         if path is None:
             path = []
@@ -19,5 +20,5 @@ class ConfigImporter(object):
     def load(self):
         if not self.config_file:
             return {}
-        with open(self.config_file, "r", encoding="utf-8") as fh:
+        with open(self.config_file, encoding="utf-8") as fh:
             return yaml.safe_load(fh.read())

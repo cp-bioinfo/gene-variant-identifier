@@ -5,6 +5,7 @@ oracle environment and modern Python 3.12+ / pandas 2.3–3.0 / openpyxl 3.x.
 """
 
 import math
+
 import openpyxl
 
 
@@ -30,8 +31,7 @@ def normalize_scalar(val):
 def snapshot_dataframe(df):
     columns = [str(col) for col in df.columns]
     rows = [
-        [normalize_scalar(cell) for cell in row]
-        for row in df.itertuples(index=False, name=None)
+        [normalize_scalar(cell) for cell in row] for row in df.itertuples(index=False, name=None)
     ]
     return {
         "columns": columns,
@@ -65,10 +65,7 @@ def snapshot_workbook(xlsx_path):
     sheets = []
     for name in wb.sheetnames:
         ws = wb[name]
-        rows = [
-            [normalize_scalar(cell.value) for cell in row]
-            for row in ws.iter_rows()
-        ]
+        rows = [[normalize_scalar(cell.value) for cell in row] for row in ws.iter_rows()]
         col_formats = {
             col_key: dim.number_format
             for col_key, dim in sorted(ws.column_dimensions.items())

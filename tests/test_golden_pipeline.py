@@ -11,7 +11,7 @@ from tests.oracle_capture import GOLDEN_DIR, run_scenario
 
 def _load_golden(name):
     path = os.path.join(GOLDEN_DIR, name + ".json")
-    with open(path, "r", encoding="utf-8") as fh:
+    with open(path, encoding="utf-8") as fh:
         return json.load(fh)
 
 

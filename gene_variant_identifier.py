@@ -1,17 +1,18 @@
-#!/usr/bin/env ./venv/bin/python
+#!/usr/bin/env python3
 
 import sys
-from contexttimer import Timer
+import time
 
 from lib import GeneVariantIdentifier
 
 
 def run(pool_root):
-    with Timer(factor=1000) as t:
-        c = GeneVariantIdentifier(pool_root)
-        outfile = c.apply()
-        print("total runtime: {}.ms\n".format(round(t.elapsed, 1)))
-        print(outfile)
+    t0 = time.perf_counter()
+    c = GeneVariantIdentifier(pool_root)
+    outfile = c.apply()
+    elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+    print(f"total runtime: {elapsed_ms}.ms\n")
+    print(outfile)
 
 def get_pool_root():
     from PyQt5.QtWidgets import QFileDialog

@@ -1,33 +1,52 @@
+from collections.abc import Sequence
+
 import pandas as pd
+from pandas.api.types import union_categoricals
 
 
-def reset_categorical_index(df):
-    # just a straight reset_index does not work with
-    # CategoricalIndexes so we have to do it ourselves
-    # credit: https://github.com/pandas-dev/pandas/issues/19136#issuecomment-380908428
-    return pd.merge(
-        df.index.to_frame(index=False),
-        df.reset_index(drop=True),
-        left_index=True,
-        right_index=True
-    )
+def reset_categorical_index(df: pd.DataFrame) -> pd.DataFrame:
+    """Reset index cleanly (including CategoricalIndex columns)."""
+    return df.reset_index()
 
 
-def df_append(df1, df2, merge_categories=False, **kwargs):
-    """ Append retaining category dtypes """
-    if isinstance(df2, type(None)):
-        return df1
+def concat_frames(
+    frames: Sequence[pd.DataFrame],
+    merge_categories: bool = True,
+    ignore_index: bool = True,
+) -> pd.DataFrame:
+    """Concatenate DataFrames while preserving unified category dtypes."""
+    valid = [frame for frame in frames if frame is not None]
+    if not valid:
+        return pd.DataFrame()
+    if len(valid) == 1:
+        result = valid[0].copy()
+        return result.reset_index(drop=True) if ignore_index else result
 
+    working = [frame.copy() for frame in valid]
     if merge_categories:
-        for col in df1.columns:
-            c1 = df1[col]
-            if c1.dtype.name == 'category':
-                if col in df2:
-                    c2 = df2[col]
-                    if c2.dtype.name != 'category' or set(c1.cat.categories) == set(c2.cat.categories):
-                        continue
-                    new_cats = df1[col].cat.categories | df2[col].cat.categories
-                    c1.cat.set_categories(new_cats, inplace=True)
-                    c2.cat.set_categories(new_cats, inplace=True)
+        all_cols = list(dict.fromkeys(col for frame in working for col in frame.columns))
+        for col in all_cols:
+            present = [frame for frame in working if col in frame.columns]
+            if present and all(
+                isinstance(frame[col].dtype, pd.CategoricalDtype) for frame in present
+            ):
+                unified = union_categoricals(
+                    [frame[col] for frame in present], sort_categories=True
+                )
+                categories = unified.categories
+                for frame in present:
+                    frame[col] = frame[col].cat.set_categories(categories)
 
-    return df1.append(df2, **kwargs)
+    return pd.concat(working, ignore_index=ignore_index)
+
+
+def df_append(
+    df1: pd.DataFrame,
+    df2: pd.DataFrame | None,
+    merge_categories: bool = False,
+    ignore_index: bool = False,
+) -> pd.DataFrame:
+    """Append df2 onto df1, retaining unified category dtypes when requested."""
+    if df2 is None:
+        return df1
+    return concat_frames([df1, df2], merge_categories=merge_categories, ignore_index=ignore_index)

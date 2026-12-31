@@ -1,32 +1,30 @@
-import re
 import functools
+import re
+from collections.abc import Callable
 
-# Config Keywords
-from typing import Callable, List
-
-INCLUDE = 'include'
-EXCLUDE = 'exclude'
-NOT = 'not'
-AND = 'and'
-OR = 'or'
-EQ = 'eq'
-NE = 'ne'
-GT = 'gt'
-LT = 'lt'
-GE = 'ge'
-LE = 'le'
-MATCHES = 'matches'
-STARTSWITH = 'startswith'
-ENDSWITH = 'endswith'
-COLUMN = 'column'
-NAME = 'name'
+INCLUDE = "include"
+EXCLUDE = "exclude"
+NOT = "not"
+AND = "and"
+OR = "or"
+EQ = "eq"
+NE = "ne"
+GT = "gt"
+LT = "lt"
+GE = "ge"
+LE = "le"
+MATCHES = "matches"
+STARTSWITH = "startswith"
+ENDSWITH = "endswith"
+COLUMN = "column"
+NAME = "name"
 
 
 def _or(df, a, b):
     return a(df) | b(df)
 
 
-def _or_all(rules: List[Callable], df):
+def _or_all(rules: list[Callable], df):
     p: Callable = functools.partial(_or, df)
     return functools.reduce(p, rules)
 
@@ -35,7 +33,7 @@ def _and(df, a, b):
     return a(df) & b(df)
 
 
-def _and_all(rules: List[Callable], df):
+def _and_all(rules: list[Callable], df):
     p: Callable = functools.partial(_and, df)
     return functools.reduce(p, rules)
 
@@ -94,29 +92,28 @@ def _matches(column, pattern, df):
     return df[column].astype(str).str.match(pattern)
 
 
-class BooleanFilterTree(object):
+class BooleanFilterTree:
     def __init__(self, config):
         self.rules = [self.parse_rule(r) for r in config]
 
     def apply(self, df, inplace=False):
-        if (isinstance(df, type(None))) or not len(df):
+        if df is None or not len(df):
             return df
+        current = df
         for r in self.rules:
             try:
-                # _bf = len(df)
-                _df = df.drop(df[~r(df)].index, inplace=inplace)
-                df = df if inplace else _df
-                # print(f'{r.__rule_name__}: {_bf} => {len(df)}')
+                mask = r(current)
+                if inplace:
+                    current.drop(current[~mask].index, inplace=True)
+                else:
+                    current = current.loc[mask].copy()
             except KeyError as ke:
                 raise Exception(
-                    "Column in rule '" +
-                    r.__rule_name__ +
-                    "' not found in dataframe: " +
-                    ke.args[0]
+                    "Column in rule '" + r.__rule_name__ + "' not found in dataframe: " + ke.args[0]
                 ) from ke
-            if not len(df):
-                return None if inplace else df
-        return None if inplace else df
+            if not len(current):
+                return None if inplace else current
+        return None if inplace else current
 
     def parse_rule(self, r):
         if INCLUDE in r:
@@ -126,7 +123,7 @@ class BooleanFilterTree(object):
             rule = r[EXCLUDE]
             rule_lambda = self._parse_rule(rule, True)
         else:
-            raise Exception(f'Only {INCLUDE} and {EXCLUDE} allowed as top-level rules')
+            raise Exception(f"Only {INCLUDE} and {EXCLUDE} allowed as top-level rules")
 
         rule_lambda.__rule_name__ = r[NAME]
         return rule_lambda
@@ -166,13 +163,11 @@ class BooleanFilterTree(object):
                 return functools.partial(_lt, column, value)
             elif GE in rule:
                 value = rule[GE]
-                t = type(value)
                 if invert:
                     return functools.partial(_lt, column, value)
                 return functools.partial(_ge, column, value)
             elif LE in rule:
                 value = rule[LE]
-                t = type(value)
                 if invert:
                     return functools.partial(_gt, column, value)
                 return functools.partial(_le, column, value)

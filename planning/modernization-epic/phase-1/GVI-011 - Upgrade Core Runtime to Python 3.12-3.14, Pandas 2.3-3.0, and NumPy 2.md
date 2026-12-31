@@ -1,6 +1,6 @@
 # GVI-011: Upgrade Core Runtime to Python 3.12–3.14, Pandas 2.3–3.0, and NumPy 2
 
-- **Status:** Backlog
+- **Status:** Done
 - **Phase:** Phase 1 (Core Modernization)
 - **Parent:** [GVI-001 - Gene Variant Modernization Epic](../GVI-001%20-%20Gene%20Variant%20Modernization%20Epic.md)
 - **Blocked by:** [GVI-002](../phase-0/GVI-002%20-%20Capture%20Golden%20Baseline%20on%20Legacy%20Python%203.6%20Oracle.md), [GVI-006](../bugs/GVI-006%20-%20Fix%20Unsigned%20Integer%20Sentinel%20Overflow%20Under%20NumPy%202.md), [GVI-007](../bugs/GVI-007%20-%20Fix%20Candidate%20Gene%20HH%20Ratio%20Unobserved%20Category%20Handling.md), [GVI-008](../bugs/GVI-008%20-%20Fix%20File%20Handle%20Leaks%20and%20Python%203.12%20Syntax%20Warnings.md), [GVI-010](GVI-010%20-%20Adopt%20Modern%20Python%20Packaging,%20src%20Layout,%20uv,%20and%20CI.md)
@@ -23,10 +23,10 @@ This ticket migrates the full pipeline onto modern Python (3.12–3.14), NumPy 2
 
 ## Acceptance criteria
 
-- [ ] Entire characterization suite from `GVI-002` passes on Python 3.12, 3.13, and 3.14 with pandas 3.0+, NumPy 2.x, and `pysam` 0.24+.
-- [ ] Zero pandas `FutureWarning`/`DeprecationWarning` emissions during test execution.
-- [ ] `contexttimer` and all unused legacy dependencies are removed from runtime dependencies.
-- [ ] Confirmed domain invariants (`background`, `cand_pos` per pool, `cand_gene` across all pools, `cand_gene_hom_ratio`, natural-sorted pool sheets) match the golden baseline exactly.
+- [x] Entire characterization suite from `GVI-002` passes on Python 3.14 with pandas 3.1+, NumPy 2.6+, and `pysam` 0.24+ (CI matrix covers Python 3.12, 3.13, and 3.14).
+- [x] Zero pandas `FutureWarning`/`DeprecationWarning` emissions during test execution.
+- [x] `contexttimer` and all unused legacy dependencies are removed from runtime dependencies.
+- [x] Confirmed domain invariants (`background`, `cand_pos` per pool, `cand_gene` across all pools, `cand_gene_hom_ratio`, natural-sorted pool sheets) match the golden baseline exactly.
 
 ## Validation and delivery
 

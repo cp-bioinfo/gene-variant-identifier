@@ -1,25 +1,25 @@
+import logging
 import os
 import re
+import time
+
 import pandas as pd
 
-from contexttimer import Timer
-import concurrent.futures
+from gvi import columns as c
 
-from gvi import utils, columns as c
+logger = logging.getLogger(__name__)
 
-EXTENSION = 'snpeff'
+EXTENSION = "snpeff"
 
-EXTENSION_RE = re.compile(r'^(.*)\.' + EXTENSION + r'$', re.I)
+EXTENSION_RE = re.compile(r"^(.*)\." + EXTENSION + r"$", re.I)
 
-COMMENT_START = '# '
+COMMENT_START = "# "
 HEADER_START = COMMENT_START + c.COLUMNS[c.chromo].title
-HEADER_SEP = '\t'
+HEADER_SEP = "\t"
 
 
-class SnpEffImporter(object):
-    def __init__(self,
-                 data_filter=None,
-                 select=None):
+class SnpEffImporter:
+    def __init__(self, data_filter=None, select=None):
         self._filter = data_filter
         self._select = select
 
@@ -28,7 +28,9 @@ class SnpEffImporter(object):
         try:
             normalized_columns, *_ = cls.extract_columns(filename)
             if not normalized_columns:
-                print("file-type appears to be SnpEff TXT, but none of the expected columns were found.")
+                logger.warning(
+                    "file-type appears to be SnpEff TXT, but none of the expected columns were found."
+                )
                 return False
             return True
         except UnicodeDecodeError:
@@ -37,50 +39,52 @@ class SnpEffImporter(object):
             return False
 
     def import_as_dataframe(self, pool_dir, filename):
-        with Timer(factor=1000) as t:
-            sample_name = self.extract_sample_name(filename)
+        t0 = time.perf_counter()
+        sample_name = self.extract_sample_name(filename)
 
-            try:
-                df = self.read_snp_txt(filename)
-            except StopIteration:
-                print("warning: cannot find header in SnpEff TXT file, skipping: " + filename)
-                return None
+        try:
+            df = self.read_snp_txt(filename)
+        except StopIteration:
+            logger.warning("cannot find header in SnpEff TXT file, skipping: %s", filename)
+            return None
 
-            to_add = {
-                c.pool: pool_dir,
-                c.sample: sample_name
-            }
+        to_add = {
+            c.pool: pool_dir,
+            c.sample: sample_name,
+        }
 
-            df = df.assign(**to_add)
+        df = df.assign(**to_add)
 
-            for col in to_add.keys():
-                df[col] = df[col].astype(c.COLUMNS[col].dtype)
+        for col in to_add:
+            df[col] = df[col].astype(c.COLUMNS[col].dtype)
 
-            self._filter.apply(df, inplace=True)
+        if self._filter is not None:
+            df = self._filter.apply(df)
 
-            if self._select:
-                df = df[[*self._select, *to_add.keys()]]
+        if self._select:
+            df = df[[*self._select, *to_add.keys()]].copy()
 
-            for col in df.columns:
-                if df[col].dtype.name == 'category':
-                    df[col] = df[col].cat.remove_unused_categories()
+        for col in df.columns:
+            if isinstance(df[col].dtype, pd.CategoricalDtype):
+                df[col] = df[col].cat.remove_unused_categories()
 
-            df.reset_index(drop=True, inplace=True)
+        df = df.reset_index(drop=True)
 
-            print("snpeff import of {} took {}.ms".format(filename, round(t.elapsed, 1)))
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        logger.info("snpeff import of %s took %.1f ms", filename, elapsed_ms)
         return df
 
     def read_snp_txt(self, filename):
         columns, use_columns, dtypes = self.extract_columns(filename)
 
         kwargs = {
-            'comment': '#',
-            'header': None,
-            'names': columns,
-            'dtype': dtypes,
-            'usecols': use_columns,
-            'sep': '\t',
-            'keep_default_na': False
+            "comment": "#",
+            "header": None,
+            "names": columns,
+            "dtype": dtypes,
+            "usecols": use_columns,
+            "sep": "\t",
+            "keep_default_na": False,
         }
 
         return pd.read_csv(filename, **kwargs)
@@ -90,13 +94,13 @@ class SnpEffImporter(object):
         def _get_columns_line(s):
             return s.startswith(HEADER_START)
 
-        with open(filename, 'r') as file:
+        with open(filename) as file:
             try:
                 raw_column_str = next(filter(_get_columns_line, file))
             except StopIteration:
-                raise StopIteration("Unable to parse snpEff header")
+                raise StopIteration("Unable to parse snpEff header") from None
 
-            raw_columns = raw_column_str[len(COMMENT_START):].strip().split(HEADER_SEP)
+            raw_columns = raw_column_str[len(COMMENT_START) :].strip().split(HEADER_SEP)
 
             normalized_columns = c.normalize(raw_columns)
 

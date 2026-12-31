@@ -1,6 +1,7 @@
 """Characterization tests for BooleanFilterTree."""
 
 import unittest
+
 import pandas as pd
 
 from gvi.filters import BooleanFilterTree
@@ -49,9 +50,27 @@ class TestBooleanFilterTreeCharacterization(unittest.TestCase):
 
     def test_leaf_string_operators_include_and_exclude(self):
         cases = [
-            ("startswith", "gene_id", "AT1G", ["AT1G00001", "AT1G00002"], ["AT2G00003", "ATMG00004"]),
-            ("endswith", "effect", "CODING", ["AT1G00001", "AT1G00002"], ["AT2G00003", "ATMG00004"]),
-            ("matches", "gene_id", r"^AT[12]G\d{5}$", ["AT1G00001", "AT1G00002", "AT2G00003"], ["ATMG00004"]),
+            (
+                "startswith",
+                "gene_id",
+                "AT1G",
+                ["AT1G00001", "AT1G00002"],
+                ["AT2G00003", "ATMG00004"],
+            ),
+            (
+                "endswith",
+                "effect",
+                "CODING",
+                ["AT1G00001", "AT1G00002"],
+                ["AT2G00003", "ATMG00004"],
+            ),
+            (
+                "matches",
+                "gene_id",
+                r"^AT[12]G\d{5}$",
+                ["AT1G00001", "AT1G00002", "AT2G00003"],
+                ["ATMG00004"],
+            ),
         ]
         for op, col, val, inc_genes, exc_genes in cases:
             with self.subTest(op=op, mode="include"):
@@ -110,10 +129,10 @@ class TestBooleanFilterTreeCharacterization(unittest.TestCase):
         self.assertTrue(filtered.empty)
 
     def test_error_conditions(self):
-        with self.assertRaises(Exception):
+        with self.assertRaisesRegex(Exception, "Only include and exclude"):
             BooleanFilterTree([{"name": "bad_top", "filter": {"column": "cov", "gt": 1}}])
 
-        with self.assertRaises(Exception):
+        with self.assertRaisesRegex(Exception, "Unknown rule"):
             BooleanFilterTree([{"name": "bad_op", "include": {"column": "cov", "approx": 1}}])
 
         tree = BooleanFilterTree([{"name": "missing_col", "include": {"column": "nope", "eq": 1}}])
@@ -144,7 +163,7 @@ class TestBooleanFilterTreeCharacterization(unittest.TestCase):
         # Buggy baseline: behaves like include instead of returning [20, 40].
         self.assertEqual(list(tree_or.apply(_sample_df())["cov"]), [3, 6])
 
-        with self.assertRaises(Exception):
+        with self.assertRaises(KeyError):
             BooleanFilterTree(
                 [{"name": "unimplemented_not", "include": {"not": {"column": "cov", "eq": 3}}}]
             )

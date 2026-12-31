@@ -1,14 +1,19 @@
+import functools
+import glob
+import logging
 import os
 import re
-import glob
-import functools
+
 import pandas as pd
+
 from gvi import columns as c
 
-GENE_ID_REGEX = re.compile(r'^AT(?:[1-5]|M|C)G[0-9]{5}(?:\.[0-9]+)?$')  # assuming upper & stripped
+logger = logging.getLogger(__name__)
+
+GENE_ID_REGEX = re.compile(r"^AT(?:[1-5]|M|C)G[0-9]{5}(?:\.[0-9]+)?$")  # assuming upper & stripped
 
 
-class FlaggedGenesImporter(object):
+class FlaggedGenesImporter:
     def __init__(self, path=None, filename=None, details=False):
         self.absolute_path = None
 
@@ -22,16 +27,12 @@ class FlaggedGenesImporter(object):
 
         relative_path = os.path.join(*path, filename)
 
-        matching_files = glob.glob(
-            os.path.abspath(
-                relative_path
-            )
-        )
+        matching_files = glob.glob(os.path.abspath(relative_path))
 
         if matching_files:
             self.absolute_path = matching_files[0]
         else:
-            print("warning: unable to locate specified flagged genes file: " + relative_path)
+            logger.warning("unable to locate specified flagged genes file: %s", relative_path)
 
         self.details = details
 
@@ -39,14 +40,21 @@ class FlaggedGenesImporter(object):
         if not self.absolute_path:
             return None
 
-        xls = pd.ExcelFile(self.absolute_path)
+        ext = os.path.splitext(self.absolute_path)[1].lower()
+        engine = "xlrd" if ext == ".xls" else "openpyxl"
 
+        sheets = pd.read_excel(
+            self.absolute_path,
+            sheet_name=None,
+            usecols=[0],
+            engine=engine,
+        )
         flagged_genes = {
-            sheet_name: xls.parse(sheet_name, parse_cols=0).iloc[:, 0].astype(str).str.upper().str.strip()
-            for sheet_name in xls.sheet_names
+            sheet_name: frame.iloc[:, 0].astype(str).str.upper().str.strip()
+            for sheet_name, frame in sheets.items()
         }
 
-        flagged_genes = [
+        flagged_frames = [
             sheet[sheet.str.match(GENE_ID_REGEX)]
             .drop_duplicates()
             .sort_values()
@@ -56,14 +64,16 @@ class FlaggedGenesImporter(object):
             for sheet_name, sheet in flagged_genes.items()
         ]
 
-        flagged_genes = functools.reduce(
-            lambda a, b: a.join(b, how='outer'), flagged_genes, pd.DataFrame()
-        ).fillna(False)
+        if not flagged_frames:
+            return pd.DataFrame(columns=[c.flagged_gene])
 
-        flagged_genes = flagged_genes.assign(**{c.flagged_gene: True})
+        combined = functools.reduce(lambda a, b: a.join(b, how="outer"), flagged_frames)
+        for col in combined.columns:
+            combined[col] = combined[col].astype("boolean").fillna(False).astype(bool)
 
-        cols = flagged_genes.columns.tolist()
+        combined = combined.assign(**{c.flagged_gene: True})
+
+        cols = combined.columns.tolist()
         cols = cols[-1:] + cols[:-1] if self.details else cols[-1:]
 
-        return flagged_genes[cols]
-
+        return combined[cols]

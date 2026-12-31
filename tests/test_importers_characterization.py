@@ -68,7 +68,7 @@ class TestImportersCharacterization(unittest.TestCase):
                 "missing_type",
                 "##fileformat=VCFv4.2\n"
                 "##contig=<ID=chr1,length=10000>\n"
-                "##INFO=<ID=HOM,Number=0,Type=Flag,Description=\"Hom\">\n"
+                '##INFO=<ID=HOM,Number=0,Type=Flag,Description="Hom">\n'
                 "##INFO=<ID=ANN,Number=.,Type=String,Description=\"Annotations: 'Effect | Gene_ID'\">\n"
                 "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ts1\n",
             ),
@@ -76,7 +76,7 @@ class TestImportersCharacterization(unittest.TestCase):
                 "missing_hom",
                 "##fileformat=VCFv4.2\n"
                 "##contig=<ID=chr1,length=10000>\n"
-                "##INFO=<ID=TYPE,Number=A,Type=String,Description=\"Type\">\n"
+                '##INFO=<ID=TYPE,Number=A,Type=String,Description="Type">\n'
                 "##INFO=<ID=ANN,Number=.,Type=String,Description=\"Annotations: 'Effect | Gene_ID'\">\n"
                 "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ts1\n",
             ),
@@ -84,8 +84,8 @@ class TestImportersCharacterization(unittest.TestCase):
                 "missing_eff_ann",
                 "##fileformat=VCFv4.2\n"
                 "##contig=<ID=chr1,length=10000>\n"
-                "##INFO=<ID=TYPE,Number=A,Type=String,Description=\"Type\">\n"
-                "##INFO=<ID=HOM,Number=0,Type=Flag,Description=\"Hom\">\n"
+                '##INFO=<ID=TYPE,Number=A,Type=String,Description="Type">\n'
+                '##INFO=<ID=HOM,Number=0,Type=Flag,Description="Hom">\n'
                 "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ts1\n",
             ),
         ]
@@ -101,10 +101,10 @@ class TestImportersCharacterization(unittest.TestCase):
         vcf_text = (
             "##fileformat=VCFv4.2\n"
             "##contig=<ID=chr1,length=10000>\n"
-            "##INFO=<ID=TYPE,Number=A,Type=String,Description=\"Type\">\n"
-            "##INFO=<ID=HOM,Number=0,Type=Flag,Description=\"Hom\">\n"
+            '##INFO=<ID=TYPE,Number=A,Type=String,Description="Type">\n'
+            '##INFO=<ID=HOM,Number=0,Type=Flag,Description="Hom">\n'
             "##INFO=<ID=ANN,Number=.,Type=String,Description=\"Annotations: 'Effect | Gene_Name | Transcript_ID'\">\n"
-            "##FORMAT=<ID=GT,Number=1,Type=String,Description=\"Genotype\">\n"
+            '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\n'
             "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ts1\n"
             "chr1\t100\t.\tA\tG\t90\tPASS\tTYPE=snp;HOM;ANN=STOP_GAINED|AT1G12345|not_a_transcript\tGT\t1/1\n"
         )
@@ -121,10 +121,10 @@ class TestImportersCharacterization(unittest.TestCase):
         vcf_text = (
             "##fileformat=VCFv4.2\n"
             "##contig=<ID=chr1,length=10000>\n"
-            "##INFO=<ID=TYPE,Number=A,Type=String,Description=\"Type\">\n"
-            "##INFO=<ID=HOM,Number=0,Type=Flag,Description=\"Hom\">\n"
+            '##INFO=<ID=TYPE,Number=A,Type=String,Description="Type">\n'
+            '##INFO=<ID=HOM,Number=0,Type=Flag,Description="Hom">\n'
             "##INFO=<ID=ANN,Number=.,Type=String,Description=\"Annotations: 'Effect | Gene_ID | Exon_Rank'\">\n"
-            "##FORMAT=<ID=GT,Number=1,Type=String,Description=\"Genotype\">\n"
+            '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\n'
             "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ts1\n"
             "chr1\t100\t.\tA\tG\t90\tPASS\tTYPE=snp;HOM;ANN=INTERGENIC|AT1G12345|\tGT\t1/1\n"
         )
@@ -147,10 +147,10 @@ class TestImportersCharacterization(unittest.TestCase):
         vcf_text = (
             "##fileformat=VCFv4.2\n"
             "##contig=<ID=chr1,length=10000>\n"
-            "##INFO=<ID=TYPE,Number=A,Type=String,Description=\"Type\">\n"
-            "##INFO=<ID=HOM,Number=0,Type=Flag,Description=\"Hom\">\n"
+            '##INFO=<ID=TYPE,Number=A,Type=String,Description="Type">\n'
+            '##INFO=<ID=HOM,Number=0,Type=Flag,Description="Hom">\n'
             "##INFO=<ID=ANN,Number=.,Type=String,Description=\"Annotations: 'Effect | Unknown_Extra | Gene_ID'\">\n"
-            "##FORMAT=<ID=GT,Number=1,Type=String,Description=\"Genotype\">\n"
+            '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\n'
             "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ts1\n"
             "chr1\t100\t.\tA\tG\t90\tPASS\tTYPE=snp;HOM;ANN=STOP_GAINED|foo|AT1G12345\tGT\t1/1\n"
         )
@@ -166,7 +166,9 @@ class TestImportersCharacterization(unittest.TestCase):
 
     def test_flagged_genes_importer_modes_and_missing_file(self):
         root = os.path.join(FIXTURES_DIR, "snpeff_pools")
-        detailed = FlaggedGenesImporter(path=root, filename="flagged_genes.xlsx", details=True).load()
+        detailed = FlaggedGenesImporter(
+            path=root, filename="flagged_genes.xlsx", details=True
+        ).load()
         self.assertEqual(list(detailed.columns), [c.flagged_gene, "Pathway_A", "Pathway_B"])
         self.assertEqual(
             list(detailed.index),
@@ -177,7 +179,9 @@ class TestImportersCharacterization(unittest.TestCase):
         self.assertFalse(bool(detailed.loc["ATMG00001", "Pathway_A"]))
         self.assertTrue(bool(detailed.loc["ATMG00001", "Pathway_B"]))
 
-        summary_only = FlaggedGenesImporter(path=root, filename="flagged_genes.xlsx", details=False).load()
+        summary_only = FlaggedGenesImporter(
+            path=root, filename="flagged_genes.xlsx", details=False
+        ).load()
         self.assertEqual(list(summary_only.columns), [c.flagged_gene])
 
         missing = FlaggedGenesImporter(path=root, filename="does_not_exist.xlsx").load()

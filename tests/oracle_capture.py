@@ -23,8 +23,8 @@ for _p in (SRC_DIR, REPO_ROOT):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from gvi import GeneVariantIdentifier
-from tests.workbook_snapshot import snapshot_dataframe, snapshot_workbook
+from gvi import GeneVariantIdentifier  # noqa: E402
+from tests.workbook_snapshot import snapshot_dataframe, snapshot_workbook  # noqa: E402
 
 FIXTURES_DIR = os.path.join(REPO_ROOT, "tests", "fixtures")
 GOLDEN_DIR = os.path.join(REPO_ROOT, "tests", "golden")
@@ -37,7 +37,7 @@ def run_scenario(fixture_name, config_overrides=None):
 
         if config_overrides:
             cfg_path = os.path.join(pool_root, "gene_variant_identifier.yaml")
-            with open(cfg_path, "r", encoding="utf-8") as fh:
+            with open(cfg_path, encoding="utf-8") as fh:
                 cfg = yaml.safe_load(fh)
             cfg.update(config_overrides)
             with open(cfg_path, "w", encoding="utf-8") as fh:
@@ -47,7 +47,11 @@ def run_scenario(fixture_name, config_overrides=None):
         loaded_df = gvi.load_dataframes()
         # Sort loaded_df deterministically for snapshot comparison because
         # load_dataframes iterates over filesystem glob + ThreadPoolExecutor completion order.
-        sort_cols = [col for col in ["pool", "sample", "chromo", "pos", "ref", "change"] if col in loaded_df.columns]
+        sort_cols = [
+            col
+            for col in ["pool", "sample", "chromo", "pos", "ref", "change"]
+            if col in loaded_df.columns
+        ]
         loaded_sorted = loaded_df.sort_values(by=sort_cols).reset_index(drop=True)
 
         pivots = gvi.analyse(loaded_df)
@@ -66,9 +70,7 @@ def run_scenario(fixture_name, config_overrides=None):
             "pool_dirs": list(gvi.pool_dirs),
             "loaded": snapshot_dataframe(loaded_sorted),
             "pivot_order": list(pivots.keys()),
-            "pivots": {
-                name: snapshot_dataframe(df) for name, df in pivots.items()
-            },
+            "pivots": {name: snapshot_dataframe(df) for name, df in pivots.items()},
             "workbook": snapshot_workbook(outfile),
         }
 
