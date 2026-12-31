@@ -140,17 +140,13 @@ class TestBooleanFilterTreeCharacterization(unittest.TestCase):
             tree.apply(_sample_df())
         self.assertIn("missing_col", str(ctx.exception))
 
-    def test_legacy_bug_baseline_gvi_003_exclude_compound_does_not_invert(self):
-        """OBSERVED LEGACY BASELINE (GVI-003) — NOT intended target behavior.
-
-        In the legacy implementation, `_parse_rule` ignores `invert=True` on
-        `or`/`and` groups and leaves `not` unimplemented. When fixing GVI-003,
-        replace these assertions with proper De Morgan negation tests.
-        """
-        tree_or = BooleanFilterTree(
+    def test_exclude_compound_de_morgan_and_not_operator(self):
+        """GVI-003: exclude negates compound and/or trees properly and `not` works at any depth."""
+        # exclude (cov == 3 OR cov == 6) => keep [20, 40]
+        tree_exc_or = BooleanFilterTree(
             [
                 {
-                    "name": "legacy_exclude_or",
+                    "name": "exclude_or",
                     "exclude": {
                         "or": [
                             {"column": "cov", "eq": 3},
@@ -160,13 +156,49 @@ class TestBooleanFilterTreeCharacterization(unittest.TestCase):
                 }
             ]
         )
-        # Buggy baseline: behaves like include instead of returning [20, 40].
-        self.assertEqual(list(tree_or.apply(_sample_df())["cov"]), [3, 6])
+        self.assertEqual(list(tree_exc_or.apply(_sample_df())["cov"]), [20, 40])
 
-        with self.assertRaises(KeyError):
-            BooleanFilterTree(
-                [{"name": "unimplemented_not", "include": {"not": {"column": "cov", "eq": 3}}}]
-            )
+        # exclude (qual >= 30 AND cov <= 20) => excludes rows with cov 6 and 20, keeps [3, 40]
+        tree_exc_and = BooleanFilterTree(
+            [
+                {
+                    "name": "exclude_and",
+                    "exclude": {
+                        "and": [
+                            {"column": "qual", "ge": 30.0},
+                            {"column": "cov", "le": 20},
+                        ]
+                    },
+                }
+            ]
+        )
+        self.assertEqual(list(tree_exc_and.apply(_sample_df())["cov"]), [3, 40])
+
+        # Nested include with `not` and double negation (exclude + not)
+        tree_not = BooleanFilterTree(
+            [
+                {
+                    "name": "include_not",
+                    "include": {
+                        "and": [
+                            {"column": "qual", "ge": 30.0},
+                            {"not": {"column": "effect", "endswith": "CODING"}},
+                        ]
+                    },
+                }
+            ]
+        )
+        self.assertEqual(list(tree_not.apply(_sample_df())["cov"]), [20, 40])
+
+        tree_double_neg = BooleanFilterTree(
+            [
+                {
+                    "name": "exclude_not",
+                    "exclude": {"not": {"column": "cov", "eq": 20}},
+                }
+            ]
+        )
+        self.assertEqual(list(tree_double_neg.apply(_sample_df())["cov"]), [20])
 
 
 if __name__ == "__main__":

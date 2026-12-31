@@ -1,6 +1,6 @@
 # GVI-003: Fix BooleanFilterTree Exclude De Morgan Logic and Implement NOT
 
-- **Status:** Backlog
+- **Status:** Done
 - **Phase:** Bugs (target: Phase 1, alongside or immediately before `GVI-012`)
 - **Parent:** [GVI-001 - Gene Variant Modernization Epic](../GVI-001%20-%20Gene%20Variant%20Modernization%20Epic.md)
 - **Blocked by:** [GVI-002](../phase-0/GVI-002%20-%20Capture%20Golden%20Baseline%20on%20Legacy%20Python%203.6%20Oracle.md)
@@ -18,10 +18,10 @@ Fixing boolean negation makes compound `exclude` rules and explicit `not` expres
 
 ## Acceptance criteria
 
-- [ ] `exclude` correctly negates arbitrary nested `and`, `or`, `not`, and leaf predicates (evaluating `~predicate(df)` or equivalent De Morgan transformation consistently at every nesting depth).
-- [ ] `not` is implemented as a valid unary boolean node in filter trees.
-- [ ] Leaf operators and compound combinations have unit tests proving both sides of every boundary (`include` vs `exclude`, nested `and`/`or`/`not`, single-child groups, empty DataFrame).
-- [ ] Release notes / changelog call out this behavioral fix explicitly in case any legacy YAML relied on an `exclude: {or: [...]}` or `exclude: {and: [...]}` rule.
+- [x] `exclude` correctly negates arbitrary nested `and`, `or`, `not`, and leaf predicates (evaluating `~predicate(df)` consistently at every nesting depth).
+- [x] `not` is implemented as a valid unary boolean node in filter trees.
+- [x] Leaf operators and compound combinations have unit tests proving both sides of every boundary (`include` vs `exclude`, nested `and`/`or`/`not`, single-child groups, empty DataFrame).
+- [ ] Release notes / changelog call out this behavioral fix explicitly in case any legacy YAML relied on an `exclude: {or: [...]}` or `exclude: {and: [...]}` rule (tracked in `GVI-015`).
 
 ## Validation and delivery
 
