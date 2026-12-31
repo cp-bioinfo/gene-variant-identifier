@@ -3,8 +3,6 @@ import { AlertTriangle, Download, Plus, Trash2, Upload } from "lucide-react";
 import { GENE_ID_PRESETS } from "../engine/columns.ts";
 import {
   buildFlaggedGenesTable,
-  exportFlaggedGenesXlsx,
-  parseFlaggedGenesXlsx,
   parseFlaggedGeneText,
   type FlaggedGeneList,
 } from "../engine/flaggedGenes.ts";
@@ -18,6 +16,8 @@ interface Props {
   onChangeLists: (lists: FlaggedGeneList[]) => void;
   onChangeDetails: (details: boolean) => void;
   onChangeGeneIdPattern: (pattern: string) => void;
+  onParseFlaggedXlsx: (bytes: Uint8Array) => Promise<FlaggedGeneList[]>;
+  onExportFlaggedXlsx: (lists: readonly FlaggedGeneList[]) => Promise<Uint8Array>;
 }
 
 export function FlaggedGenesManager({
@@ -27,6 +27,8 @@ export function FlaggedGenesManager({
   onChangeLists,
   onChangeDetails,
   onChangeGeneIdPattern,
+  onParseFlaggedXlsx,
+  onExportFlaggedXlsx,
 }: Props) {
   const [activeIdx, setActiveIdx] = useState(0);
   const [newListName, setNewListName] = useState("");
@@ -93,7 +95,7 @@ export function FlaggedGenesManager({
       }
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (file.name.toLowerCase().endsWith(".xlsx")) {
-        const imported = await parseFlaggedGenesXlsx(bytes);
+        const imported = await onParseFlaggedXlsx(bytes);
         onChangeLists(imported);
         setActiveIdx(0);
       } else {
@@ -111,7 +113,7 @@ export function FlaggedGenesManager({
   async function handleExportWorkbook() {
     setImportError(null);
     try {
-      const bytes = await exportFlaggedGenesXlsx(lists);
+      const bytes = await onExportFlaggedXlsx(lists);
       downloadBytes(
         bytes,
         "flagged_genes.xlsx",

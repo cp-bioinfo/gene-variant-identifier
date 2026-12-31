@@ -14,6 +14,7 @@ import {
 import type { BooleanFilterTree, RuleAudit } from "./filterTree.ts";
 import {
   DEFAULT_LIMITS,
+  forEachLine,
   GuardrailError,
   parseStrictFloat,
   parseStrictInt,
@@ -24,14 +25,15 @@ const COMMENT_START = "# ";
 const HEADER_START = `${COMMENT_START}${COLUMNS[COL.chromo].title}`;
 
 export function isSnpEffText(text: string): boolean {
-  const lines = text.split(/\r?\n/);
-  for (const line of lines) {
+  let found = false;
+  forEachLine(text, (line) => {
     if (line.startsWith(HEADER_START)) {
       const rawCols = line.slice(COMMENT_START.length).trim().split("\t");
-      return normalizeColumns(rawCols).some((col) => col !== null);
+      found = normalizeColumns(rawCols).some((col) => col !== null);
+      return false;
     }
-  }
-  return false;
+  });
+  return found;
 }
 
 export function extractSampleName(filename: string): string {
@@ -58,17 +60,16 @@ export function parseSnpEffText(
   } = {},
 ): ParseResult | null {
   const limits = options.limits ?? DEFAULT_LIMITS;
-  const lines = text.split(/\r?\n/);
   let headerRaw: string | null = null;
-  for (const line of lines) {
+  forEachLine(text, (line) => {
     if (line.startsWith(HEADER_START)) {
       headerRaw = line;
-      break;
+      return false;
     }
-  }
+  });
   if (!headerRaw) return null;
 
-  const rawCols = headerRaw.slice(COMMENT_START.length).trim().split("\t");
+  const rawCols = (headerRaw as string).slice(COMMENT_START.length).trim().split("\t");
   const normalized = normalizeColumns(rawCols);
   const useIndices: Array<{ index: number; key: string }> = [];
   for (let i = 0; i < normalized.length; i++) {
@@ -82,8 +83,8 @@ export function parseSnpEffText(
   const sampleName = extractSampleName(filename);
   const rawRows: VariantRow[] = [];
 
-  for (const line of lines) {
-    if (!line || line.startsWith("#")) continue;
+  forEachLine(text, (line) => {
+    if (!line || line.startsWith("#")) return;
     if (rawRows.length >= limits.maxTotalRows) {
       throw new GuardrailError(
         `Row count exceeded limit (${limits.maxTotalRows} rows) while parsing ${filename}.`,
@@ -105,7 +106,7 @@ export function parseSnpEffText(
     row[COL.pool] = poolDir;
     row[COL.sample] = sampleName;
     rawRows.push(row);
-  }
+  });
 
   const inputRows = rawRows.length;
   let filteredRows = rawRows;

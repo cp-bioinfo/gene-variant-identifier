@@ -398,3 +398,34 @@ export function parseStrictFloat(raw: string, fallback: number): number {
   const n = Number(trimmed);
   return Number.isFinite(n) ? n : fallback;
 }
+
+/**
+ * Iterate over lines in a large text string without allocating an intermediate
+ * `text.split(/\r?\n/)` array of hundreds of thousands of substrings.
+ * Return `false` from `onLine` to stop early; returns the character offset of the next line.
+ */
+export function forEachLine(
+  text: string,
+  onLine: (line: string, nextOffset: number) => boolean | void,
+  startOffset = 0,
+): number {
+  const len = text.length;
+  let pos = startOffset;
+  while (pos < len) {
+    let nl = text.indexOf("\n", pos);
+    let nextPos: number;
+    let lineEnd: number;
+    if (nl === -1) {
+      lineEnd = len;
+      nextPos = len;
+    } else {
+      lineEnd = nl > pos && text.charCodeAt(nl - 1) === 13 ? nl - 1 : nl;
+      nextPos = nl + 1;
+    }
+    const line = text.slice(pos, lineEnd);
+    const keepGoing = onLine(line, nextPos);
+    pos = nextPos;
+    if (keepGoing === false) return pos;
+  }
+  return pos;
+}

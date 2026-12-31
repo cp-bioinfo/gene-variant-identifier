@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { FolderOpen, Play, Trash2, Upload } from "lucide-react";
 import { natsortCompare } from "../engine/columns.ts";
-import { parseFlaggedGenesXlsx, type FlaggedGeneList } from "../engine/flaggedGenes.ts";
+import type { FlaggedGeneList } from "../engine/flaggedGenes.ts";
 import { DEFAULT_LIMITS } from "../engine/limits.ts";
 import { parseLegacyConfigYaml, type InputPoolFile, type LegacyYamlConfig } from "../engine/pipeline.ts";
 
@@ -14,6 +14,7 @@ interface Props {
     detectedFlagged: FlaggedGeneList[] | null,
     ignored: string[],
   ) => void;
+  onParseFlaggedXlsx: (bytes: Uint8Array) => Promise<FlaggedGeneList[]>;
   onRemoveFile: (pool: string, filename: string) => void;
   onRenamePool: (oldPool: string, newPool: string) => void;
   onClearFiles: () => void;
@@ -91,6 +92,7 @@ export function PoolManager({
   files,
   ignoredFiles,
   onAddFiles,
+  onParseFlaggedXlsx,
   onRemoveFile,
   onRenamePool,
   onClearFiles,
@@ -131,7 +133,7 @@ export function PoolManager({
         }
       } else if (lower.endsWith(".xlsx") && isTopLevel) {
         try {
-          detectedFlagged = await parseFlaggedGenesXlsx(bytes);
+          detectedFlagged = await onParseFlaggedXlsx(bytes);
         } catch {
           ignored.push(`${relativePath} (unreadable or unsafe .xlsx)`);
         }

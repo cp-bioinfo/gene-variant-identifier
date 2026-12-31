@@ -15,6 +15,7 @@ import type { BooleanFilterTree, RuleAudit } from "./filterTree.ts";
 import {
   compileSafeRegex,
   DEFAULT_LIMITS,
+  forEachLine,
   GuardrailError,
   isGzipBytes,
   parseStrictFloat,
@@ -148,7 +149,6 @@ export function parseVcfText(
   } = {},
 ): VcfParseResult | null {
   const limits = options.limits ?? DEFAULT_LIMITS;
-  const lines = text.split(/\r?\n/);
 
   const headerLines: string[] = [];
   const contigs: string[] = [];
@@ -157,9 +157,8 @@ export function parseVcfText(
   const filterIds: string[] = [];
   let samples: string[] = [];
 
-  let dataStartIdx = lines.length;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
+  let dataStartOffset = text.length;
+  forEachLine(text, (line, nextOffset) => {
     if (line.startsWith("##")) {
       headerLines.push(line);
       if (line.startsWith("##contig=<")) {
@@ -178,10 +177,10 @@ export function parseVcfText(
     } else if (line.startsWith("#CHROM")) {
       const cols = line.split("\t");
       samples = cols.slice(9);
-      dataStartIdx = i + 1;
-      break;
+      dataStartOffset = nextOffset;
+      return false;
     }
-  }
+  });
 
   const infoIds = Array.from(infoDefs.keys());
 
@@ -271,110 +270,114 @@ export function parseVcfText(
   const rawRecords: RawVcfRecord[] = [];
   const rawRows: VariantRow[] = [];
 
-  for (let i = dataStartIdx; i < lines.length; i++) {
-    const line = lines[i];
-    if (!line || line.startsWith("#")) continue;
-    const fields = line.split("\t");
-    if (fields.length < 8) continue;
+  forEachLine(
+    text,
+    (line) => {
+      if (!line || line.startsWith("#")) return;
+      const fields = line.split("\t");
+      if (fields.length < 8) return;
 
-    const chromRaw = fields[0];
-    const pos = parseStrictInt(fields[1], -1);
-    const id = fields[2] || ".";
-    const ref = fields[3];
-    const altRaw = fields[4];
-    const qual = fields[5] || ".";
-    const filter = !fields[6] || fields[6] === "." ? "PASS" : fields[6];
-    const infoRaw = fields[7] || ".";
-    const formatRaw = fields[8] ?? "";
+      const chromRaw = fields[0];
+      const pos = parseStrictInt(fields[1], -1);
+      const id = fields[2] || ".";
+      const ref = fields[3];
+      const altRaw = fields[4];
+      const qual = fields[5] || ".";
+      const filter = !fields[6] || fields[6] === "." ? "PASS" : fields[6];
+      const infoRaw = fields[7] || ".";
+      const formatRaw = fields[8] ?? "";
 
-    if (!altRaw || altRaw === ".") continue;
-    const alts = altRaw.split(",").filter((a) => a && a !== ".");
-    if (alts.length === 0) continue;
+      if (!altRaw || altRaw === ".") return;
+      const alts = altRaw.split(",").filter((a) => a && a !== ".");
+      if (alts.length === 0) return;
 
-    const expansion = alts.length * Math.max(samples.length, 1);
-    if (expansion > limits.maxRecordExpansion) {
-      throw new GuardrailError(
-        `VCF record expansion (${expansion} = ${alts.length} alts x ${samples.length} samples) exceeds limit (${limits.maxRecordExpansion}).`,
-      );
-    }
-
-    const normChrom = chromRaw.startsWith("chr") ? chromRaw : `chr${chromRaw}`;
-    const infoMap = parseInfoField(infoRaw);
-    const sampleValues: Record<string, string> = Object.create(null);
-    for (let s = 0; s < samples.length; s++) {
-      sampleValues[samples[s]] = fields[9 + s] ?? ".";
-    }
-
-    rawRecords.push({
-      chrom: chromRaw,
-      normChrom,
-      pos,
-      id,
-      ref,
-      alts,
-      qual,
-      filter,
-      infoRaw,
-      infoMap,
-      formatRaw,
-      sampleValues,
-    });
-
-    const homVal = infoMap[homInfoKey];
-    const isHom =
-      homVal === true || (typeof homVal === "string" && homVal !== "0" && homVal.toLowerCase() !== "false");
-    const hh = isHom ? "Hom" : "Het";
-
-    for (let aIdx = 0; aIdx < alts.length; aIdx++) {
-      const alt = alts[aIdx];
-      const vtype = resolveType(infoMap[typeInfoKey], aIdx);
-      const effects = splitEffects(infoMap[effInfoKey], alt);
-
-      for (const sample of samples) {
-        if (rawRows.length >= limits.maxTotalRows) {
-          throw new GuardrailError(
-            `Row count exceeded limit (${limits.maxTotalRows} rows) while parsing ${filename}.`,
-          );
-        }
-        const values: CellValue[] = [normChrom, pos, ref, alt, vtype, hh, ...effects, sample];
-        const row: VariantRow = {};
-        for (let cIdx = 0; cIdx < resolvedColumns.length; cIdx++) {
-          const col = resolvedColumns[cIdx];
-          let val: CellValue = values[cIdx] ?? null;
-          const meta = COLUMNS[col];
-          if (meta) {
-            if (meta.dtype === "int64") {
-              if (val === null || val === "") {
-                val = meta.naFill;
-              } else {
-                val =
-                  typeof val === "number"
-                    ? Number.isFinite(val)
-                      ? val
-                      : meta.naFill
-                    : parseStrictInt(String(val), meta.naFill as number);
-              }
-            } else if (meta.dtype === "float64") {
-              if (val === null || val === "") {
-                val = meta.naFill;
-              } else {
-                val =
-                  typeof val === "number"
-                    ? Number.isFinite(val)
-                      ? val
-                      : meta.naFill
-                    : parseStrictFloat(String(val), meta.naFill as number);
-              }
-            } else if (val === null && meta.naFill !== null) {
-              val = meta.naFill;
-            }
-          }
-          row[col] = val;
-        }
-        rawRows.push(row);
+      const expansion = alts.length * Math.max(samples.length, 1);
+      if (expansion > limits.maxRecordExpansion) {
+        throw new GuardrailError(
+          `VCF record expansion (${expansion} = ${alts.length} alts x ${samples.length} samples) exceeds limit (${limits.maxRecordExpansion}).`,
+        );
       }
-    }
-  }
+
+      const normChrom = chromRaw.startsWith("chr") ? chromRaw : `chr${chromRaw}`;
+      const infoMap = parseInfoField(infoRaw);
+      const sampleValues: Record<string, string> = Object.create(null);
+      for (let s = 0; s < samples.length; s++) {
+        sampleValues[samples[s]] = fields[9 + s] ?? ".";
+      }
+
+      rawRecords.push({
+        chrom: chromRaw,
+        normChrom,
+        pos,
+        id,
+        ref,
+        alts,
+        qual,
+        filter,
+        infoRaw,
+        infoMap,
+        formatRaw,
+        sampleValues,
+      });
+
+      const homVal = infoMap[homInfoKey];
+      const isHom =
+        homVal === true ||
+        (typeof homVal === "string" && homVal !== "0" && homVal.toLowerCase() !== "false");
+      const hh = isHom ? "Hom" : "Het";
+
+      for (let aIdx = 0; aIdx < alts.length; aIdx++) {
+        const alt = alts[aIdx];
+        const vtype = resolveType(infoMap[typeInfoKey], aIdx);
+        const effects = splitEffects(infoMap[effInfoKey], alt);
+
+        for (const sample of samples) {
+          if (rawRows.length >= limits.maxTotalRows) {
+            throw new GuardrailError(
+              `Row count exceeded limit (${limits.maxTotalRows} rows) while parsing ${filename}.`,
+            );
+          }
+          const values: CellValue[] = [normChrom, pos, ref, alt, vtype, hh, ...effects, sample];
+          const row: VariantRow = {};
+          for (let cIdx = 0; cIdx < resolvedColumns.length; cIdx++) {
+            const col = resolvedColumns[cIdx];
+            let val: CellValue = values[cIdx] ?? null;
+            const meta = COLUMNS[col];
+            if (meta) {
+              if (meta.dtype === "int64") {
+                if (val === null || val === "") {
+                  val = meta.naFill;
+                } else {
+                  val =
+                    typeof val === "number"
+                      ? Number.isFinite(val)
+                        ? val
+                        : meta.naFill
+                      : parseStrictInt(String(val), meta.naFill as number);
+                }
+              } else if (meta.dtype === "float64") {
+                if (val === null || val === "") {
+                  val = meta.naFill;
+                } else {
+                  val =
+                    typeof val === "number"
+                      ? Number.isFinite(val)
+                        ? val
+                        : meta.naFill
+                      : parseStrictFloat(String(val), meta.naFill as number);
+                }
+              } else if (val === null && meta.naFill !== null) {
+                val = meta.naFill;
+              }
+            }
+            row[col] = val;
+          }
+          rawRows.push(row);
+        }
+      }
+    },
+    dataStartOffset,
+  );
 
   // Gene ID derivation when Gene_ID absent (mirrors Python VcfImporter lines 199-236)
   const columnsPresent = [...resolvedColumns];

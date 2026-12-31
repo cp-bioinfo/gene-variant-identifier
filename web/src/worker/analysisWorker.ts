@@ -1,9 +1,14 @@
 /**
  * Dedicated Web Worker isolating all variant parsing, filtering, multi-pool analysis,
- * and client-side XLSX/VCF export off the browser main thread (GVI-206).
+ * Flagged Genes `.xlsx` parsing/export, and client-side XLSX/VCF export off the main thread (GVI-206).
  */
 
 import type { AnalysisOutput } from "../engine/analysis.ts";
+import {
+  exportFlaggedGenesXlsx,
+  parseFlaggedGenesXlsx,
+  type FlaggedGeneList,
+} from "../engine/flaggedGenes.ts";
 import { runPipeline, type PipelineRequest, type PipelineRunResult } from "../engine/pipeline.ts";
 import { exportAnalysisToVcf } from "../engine/vcfExporter.ts";
 import type { VcfSourceProvenance } from "../engine/vcfParser.ts";
@@ -19,11 +24,14 @@ export type WorkerRequest =
       provenance: readonly VcfSourceProvenance[];
       filterNames: readonly string[];
       gzip: boolean;
-    };
+    }
+  | { type: "parse_flagged_xlsx"; requestId: number; bytes: Uint8Array }
+  | { type: "export_flagged_xlsx"; requestId: number; lists: readonly FlaggedGeneList[] };
 
 export type WorkerResponse =
   | { type: "progress"; requestId: number; pct: number; stage: string }
   | { type: "run_result"; requestId: number; result: PipelineRunResult }
+  | { type: "flagged_lists_result"; requestId: number; lists: FlaggedGeneList[] }
   | { type: "export_result"; requestId: number; bytes: Uint8Array }
   | { type: "error"; requestId: number; message: string };
 
@@ -47,6 +55,18 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         filterNames: msg.filterNames,
         gzip: msg.gzip,
       });
+      const response: WorkerResponse = { type: "export_result", requestId: msg.requestId, bytes };
+      self.postMessage(response, [bytes.buffer]);
+    } else if (msg.type === "parse_flagged_xlsx") {
+      const lists = await parseFlaggedGenesXlsx(msg.bytes);
+      const response: WorkerResponse = {
+        type: "flagged_lists_result",
+        requestId: msg.requestId,
+        lists,
+      };
+      self.postMessage(response);
+    } else if (msg.type === "export_flagged_xlsx") {
+      const bytes = await exportFlaggedGenesXlsx(msg.lists);
       const response: WorkerResponse = { type: "export_result", requestId: msg.requestId, bytes };
       self.postMessage(response, [bytes.buffer]);
     }

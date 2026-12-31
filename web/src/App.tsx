@@ -387,6 +387,7 @@ export function App() {
             files={files}
             ignoredFiles={ignoredFiles}
             onAddFiles={handleAddFiles}
+            onParseFlaggedXlsx={(bytes) => workerRef.current!.parseFlaggedGenesXlsx(bytes)}
             onRemoveFile={(pool, filename) => {
               setFiles((prev) => prev.filter((f) => !(f.pool === pool && f.filename === filename)));
               setResult(null);
@@ -446,6 +447,10 @@ export function App() {
               markDirty();
               setGeneIdPattern(next);
             }}
+            onParseFlaggedXlsx={(bytes) => workerRef.current!.parseFlaggedGenesXlsx(bytes)}
+            onExportFlaggedXlsx={(listsToExport) =>
+              workerRef.current!.exportFlaggedGenesXlsx(listsToExport)
+            }
           />
         )}
 

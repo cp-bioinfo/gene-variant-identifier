@@ -4,6 +4,7 @@ import { gzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { buildSnpEffDemo, buildVcfDemo } from "../../data/demoDatasets.ts";
 import { analyseVariants } from "../analysis.ts";
+import { bgzfEncode } from "../bgzf.ts";
 import { COL, DEFAULT_GENE_ID_PATTERN, normalizeColumns } from "../columns.ts";
 import { exportRowsToCsv } from "../csvExporter.ts";
 import {
@@ -86,6 +87,17 @@ describe("Demo datasets, YAML/Flagged-Genes round-trips, and PWA security config
     });
     expect(vcfGz[0]).toBe(0x1f);
     expect(vcfGz[1]).toBe(0x8b);
+    // Verify BGZF FEXTRA flag (0x04), BC subfield (0x42 0x43), and 28-byte EOF marker
+    expect(vcfGz[3] & 0x04).toBe(0x04);
+    expect(vcfGz[12]).toBe(0x42); // 'B'
+    expect(vcfGz[13]).toBe(0x43); // 'C'
+    expect(vcfGz.subarray(vcfGz.byteLength - 28, vcfGz.byteLength - 24)).toEqual(
+      new Uint8Array([0x1f, 0x8b, 0x08, 0x04]),
+    );
+    // Multi-block BGZF (>65,280 bytes) round-trips cleanly through safeGunzip
+    const largePayload = new TextEncoder().encode("chr1\t100\t.\tA\tG\n".repeat(6000));
+    const bgzfMulti = bgzfEncode(largePayload);
+    expect(safeGunzip(bgzfMulti)).toEqual(largePayload);
 
     const vcfText = new TextDecoder().decode(
       exportAnalysisToVcf(res.analysis, res.vcfProvenance, {

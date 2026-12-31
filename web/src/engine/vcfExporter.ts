@@ -3,8 +3,8 @@
  * `src/gvi/exporters/vcf_exporter/__init__.py`.
  */
 
-import { gzipSync } from "fflate";
 import type { AnalysisOutput } from "./analysis.ts";
+import { bgzfEncode } from "./bgzf.ts";
 import { COL, COLUMNS } from "./columns.ts";
 import type { RawVcfRecord, VcfSourceProvenance } from "./vcfParser.ts";
 
@@ -289,5 +289,5 @@ const GVI_INFO_KEYS = new Set([
   }
 
   const vcfBytes = new TextEncoder().encode(`${outLines.join("\n")}\n`);
-  return options.gzip ? gzipSync(vcfBytes) : vcfBytes;
+  return options.gzip ? bgzfEncode(vcfBytes) : vcfBytes;
 }

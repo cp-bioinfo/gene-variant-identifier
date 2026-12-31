@@ -3,6 +3,7 @@
  */
 
 import type { AnalysisOutput } from "../engine/analysis.ts";
+import type { FlaggedGeneList } from "../engine/flaggedGenes.ts";
 import type { PipelineRequest, PipelineRunResult } from "../engine/pipeline.ts";
 import type { VcfSourceProvenance } from "../engine/vcfParser.ts";
 import type { WorkerRequest, WorkerResponse } from "./analysisWorker.ts";
@@ -40,6 +41,9 @@ export class AnalysisWorkerClient {
         } else if (msg.type === "run_result") {
           this.pending.delete(msg.requestId);
           entry.resolve(msg.result);
+        } else if (msg.type === "flagged_lists_result") {
+          this.pending.delete(msg.requestId);
+          entry.resolve(msg.lists);
         } else if (msg.type === "export_result") {
           this.pending.delete(msg.requestId);
           entry.resolve(msg.bytes);
@@ -114,6 +118,16 @@ export class AnalysisWorkerClient {
       filterNames,
       gzip,
     });
+  }
+
+  parseFlaggedGenesXlsx(bytes: Uint8Array): Promise<FlaggedGeneList[]> {
+    const requestId = this.nextId++;
+    return this.send<FlaggedGeneList[]>({ type: "parse_flagged_xlsx", requestId, bytes });
+  }
+
+  exportFlaggedGenesXlsx(lists: readonly FlaggedGeneList[]): Promise<Uint8Array> {
+    const requestId = this.nextId++;
+    return this.send<Uint8Array>({ type: "export_flagged_xlsx", requestId, lists });
   }
 
   cancelAll(): void {

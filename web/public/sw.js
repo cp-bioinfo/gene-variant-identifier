@@ -3,6 +3,8 @@
  */
 
 const CACHE_NAME = "gvi-app-shell-v0.2.0";
+// Populated at build time by vite.config.ts with all hashed /assets/* JS, CSS, and Worker chunks
+const PRECACHE_ASSETS = [];
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -11,6 +13,7 @@ const APP_SHELL = [
   "/icon-180.png",
   "/icon-192.png",
   "/icon-512.png",
+  ...PRECACHE_ASSETS,
 ];
 
 self.addEventListener("install", (event) => {
