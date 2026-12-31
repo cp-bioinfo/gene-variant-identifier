@@ -4,6 +4,7 @@ import { gzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { extractLocalBridgeToken } from "../../bridge/localBridge.ts";
 import { buildSnpEffDemo, buildVcfDemo } from "../../data/demoDatasets.ts";
+import { monitorServiceWorkerUpdates, type SwWorkerLike } from "../../utils/swUpdater.ts";
 import { analyseVariants } from "../analysis.ts";
 import { bgzfEncode } from "../bgzf.ts";
 import { COL, DEFAULT_GENE_ID_PATTERN, normalizeColumns } from "../columns.ts";
@@ -385,5 +386,84 @@ describe("Demo datasets, YAML/Flagged-Genes round-trips, and PWA security config
       ["Pool B", "LC21"],
       ["Pool B", "LC23"],
     ]);
+  });
+
+  it("handles Service Worker SKIP_WAITING updates cleanly without reloading before user confirmation", async () => {
+    const swText = fs.readFileSync(path.join(WEB_ROOT, "public/sw.js"), "utf-8");
+    expect(swText).toContain("SKIP_WAITING");
+    expect(swText).toContain("self.skipWaiting()");
+
+    const posted: unknown[] = [];
+    const listeners: {
+      stateChange?: () => void;
+      updateFound?: () => void;
+      controllerChange?: () => void;
+    } = {};
+    let reloaded = false;
+
+    const installingWorker: SwWorkerLike = {
+      state: "installing",
+      postMessage: (m) => posted.push(m),
+      addEventListener: (_t, cb) => {
+        listeners.stateChange = cb;
+      },
+    };
+    const waitingWorker: SwWorkerLike = {
+      state: "installed",
+      postMessage: (m) => posted.push(m),
+      addEventListener: () => {},
+    };
+
+    const fakeReg = {
+      waiting: null as SwWorkerLike | null,
+      installing: installingWorker,
+      addEventListener: (_t: "updatefound", cb: () => void) => {
+        listeners.updateFound = cb;
+      },
+      removeEventListener: () => {},
+    };
+
+    const fakeContainer = {
+      controller: {},
+      register: async () => fakeReg,
+      addEventListener: (_t: "controllerchange", cb: () => void) => {
+        listeners.controllerChange = cb;
+      },
+    };
+
+    let applyFn: (() => void) | null = null;
+    const dispose = monitorServiceWorkerUpdates(
+      fakeContainer,
+      "./sw.js",
+      (apply) => {
+        applyFn = apply;
+      },
+      () => {
+        reloaded = true;
+      },
+    );
+
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(applyFn).toBeNull();
+
+    // Simulate new SW finishing install in the background while user works
+    fakeReg.waiting = waitingWorker;
+    listeners.updateFound?.();
+    Object.assign(installingWorker, { state: "installed" });
+    listeners.stateChange?.();
+
+    expect(applyFn).not.toBeNull();
+    expect(reloaded).toBe(false);
+    expect(posted).toEqual([]);
+
+    // Clicking Update & Reload sends SKIP_WAITING, then reloads on controllerchange
+    applyFn!();
+    expect(posted).toEqual([{ type: "SKIP_WAITING" }]);
+    expect(reloaded).toBe(false);
+
+    listeners.controllerChange?.();
+    expect(reloaded).toBe(true);
+    dispose();
   });
 });

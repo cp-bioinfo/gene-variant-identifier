@@ -5,6 +5,7 @@ import {
   FolderKanban,
   Laptop,
   Play,
+  RefreshCw,
   RotateCcw,
   Server,
   ShieldCheck,
@@ -19,6 +20,7 @@ import {
   type LocalBridgeClient,
   type LocalBridgeHealth,
 } from "./bridge/localBridge.ts";
+import { monitorServiceWorkerUpdates } from "./utils/swUpdater.ts";
 import { FilterBuilder } from "./components/FilterBuilder.tsx";
 import { FlaggedGenesManager } from "./components/FlaggedGenesManager.tsx";
 import { OutputNavigator } from "./components/OutputNavigator.tsx";
@@ -84,6 +86,23 @@ export function App() {
   const [result, setResult] = useState<PipelineRunResult | null>(null);
   const [storageKind, setStorageKind] = useState<string>("checking");
   const [showMacModal, setShowMacModal] = useState(false);
+  const [pendingUpdate, setPendingUpdate] = useState<(() => void) | null>(null);
+  const [dismissedUpdate, setDismissedUpdate] = useState(false);
+
+  // Monitor PWA Service Worker updates without interrupting active analyses
+  useEffect(() => {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator) || !import.meta.env.PROD) {
+      return;
+    }
+    return monitorServiceWorkerUpdates(
+      navigator.serviceWorker,
+      `${import.meta.env.BASE_URL}sw.js`,
+      (applyUpdate) => {
+        setPendingUpdate(() => applyUpdate);
+        setDismissedUpdate(false);
+      },
+    );
+  }, []);
 
   // Strictly localhost-only `gvi-serve` bridge state (dormant on any public origin)
   const [bridgeClient, setBridgeClient] = useState<LocalBridgeClient | null>(null);
@@ -441,6 +460,29 @@ export function App() {
       </nav>
 
       <main className="main-content">
+        {pendingUpdate && !dismissedUpdate && (
+          <div className="alert alert-success" role="status">
+            <span className="row-flex" style={{ gap: 8 }}>
+              <RefreshCw size={15} />
+              <span>
+                A new version of Gene Variant Identifier is downloaded and ready offline.
+              </span>
+            </span>
+            <div className="row-flex" style={{ gap: 8 }}>
+              <button
+                className="btn btn-primary btn-sm"
+                disabled={isRunning || isExporting}
+                onClick={() => pendingUpdate()}
+              >
+                <RefreshCw size={13} /> {isRunning ? "Finish Run First..." : "Update & Reload"}
+              </button>
+              <button className="btn btn-sm" onClick={() => setDismissedUpdate(true)}>
+                Later
+              </button>
+            </div>
+          </div>
+        )}
+
         {bridgeClient && bridgeHealth && (
           <div className="card" style={{ padding: "12px 16px", borderColor: "#0284c7" }}>
             <div className="row-flex" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
