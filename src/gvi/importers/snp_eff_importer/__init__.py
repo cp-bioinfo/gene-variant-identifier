@@ -5,7 +5,7 @@ import pandas as pd
 from contexttimer import Timer
 import concurrent.futures
 
-from lib import utils, columns as c
+from gvi import utils, columns as c
 
 EXTENSION = 'snpeff'
 

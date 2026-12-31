@@ -4,9 +4,9 @@ import os
 import tempfile
 import unittest
 
-from lib import columns as c
-from lib.filters import BooleanFilterTree
-from lib.importers import (
+from gvi import columns as c
+from gvi.filters import BooleanFilterTree
+from gvi.importers import (
     ConfigImporter,
     FlaggedGenesImporter,
     SnpEffImporter,

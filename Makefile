@@ -1,12 +1,36 @@
-all:
-	docker build .
+.PHONY: sync lock lock-check lint-check format type-check test wheel-test check
 
-venv:
-	@- python3.6 -m venv venv
+sync:
+	uv sync --frozen --all-groups
 
-reqs: venv
-	@- ./venv/bin/pip install -U pip setuptools wheel
-	@- ./venv/bin/pip install -Ur requirements.frozen.txt
+lock:
+	uv lock
 
-nuke_reqs:
-	@- ./venv/bin/pip freeze | xargs ./venv/bin/pip uninstall -y
+lock-check:
+	uv lock --check
+
+lint-check:
+	uv sync --frozen --only-group lint
+	uv run --no-sync ruff check src tests
+	uv run --no-sync ruff format --check src tests
+
+format:
+	uv sync --frozen --only-group lint
+	uv run --no-sync ruff format src tests
+
+type-check:
+	uv sync --frozen --only-group lint
+	uv run --no-sync mypy
+
+test:
+	uv sync --frozen --no-default-groups --group test
+	uv run --no-sync pytest
+
+wheel-test:
+	rm -rf dist
+	uv build
+	uv sync --frozen --no-default-groups --group test --no-install-project
+	uv pip install --no-deps --force-reinstall dist/*.whl
+	uv run --no-sync pytest -q -o pythonpath=
+
+check: lock-check lint-check type-check test

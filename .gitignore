@@ -1,4 +1,14 @@
 .idea/
 venv/
-__pycache__
+.venv/
+__pycache__/
+*.py[cod]
 .~*
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/

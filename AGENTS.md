@@ -17,12 +17,12 @@
 
 | Working on | Start with |
 |---|---|
-| Core pipeline & domain logic | `lib/gene_variant_identifier.py`, `lib/columns.py`, `lib/utils.py` |
-| Filters, importers, exporters | `lib/filters/`, `lib/importers/`, `lib/exporters/` |
-| CLI & GUI entry point | `gene_variant_identifier.py` |
-| Characterization & golden tests | `tests/`, `tests/fixtures/`, `tests/golden/` |
+| Core pipeline & domain logic | `src/gvi/gene_variant_identifier.py`, `src/gvi/columns.py`, `src/gvi/utils.py` |
+| Filters, importers, exporters | `src/gvi/filters/`, `src/gvi/importers/`, `src/gvi/exporters/` |
+| CLI & legacy entry point | `gene_variant_identifier.py`, `lib/__init__.py` (compat shim) |
+| Characterization & unit tests | `tests/`, `tests/fixtures/`, `tests/golden/` |
 | Modernization roadmap & tickets | `planning/modernization-epic/GVI-001 - Gene Variant Modernization Epic.md` |
-| Environment & dependencies | `Makefile`, `requirements.txt`, `requirements.frozen.txt` (update when `pyproject.toml` lands) |
+| Environment, CI & build | `pyproject.toml`, `uv.lock`, `Makefile`, `.github/workflows/ci.yml` |
 
 ## Make bounded changes
 

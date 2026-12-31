@@ -5,9 +5,9 @@ import tempfile
 import unittest
 import pandas as pd
 
-from lib import GeneVariantIdentifier
-from lib import columns as c
-from lib.exporters import XlsxExporter
+from gvi import GeneVariantIdentifier
+from gvi import columns as c
+from gvi.exporters import XlsxExporter
 from tests.workbook_snapshot import snapshot_workbook
 
 

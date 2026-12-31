@@ -18,10 +18,12 @@ import pysam
 import yaml
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if REPO_ROOT not in sys.path:
-    sys.path.insert(0, REPO_ROOT)
+SRC_DIR = os.path.join(REPO_ROOT, "src")
+for _p in (SRC_DIR, REPO_ROOT):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
-from lib import GeneVariantIdentifier
+from gvi import GeneVariantIdentifier
 from tests.workbook_snapshot import snapshot_dataframe, snapshot_workbook
 
 FIXTURES_DIR = os.path.join(REPO_ROOT, "tests", "fixtures")

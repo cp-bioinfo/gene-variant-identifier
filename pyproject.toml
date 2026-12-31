@@ -1,0 +1,89 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gene-variant-identifier"
+version = "0.2.0.dev0"
+description = "Compare multiple pools of genetic variants to separate background mutations from positional and gene-level candidates."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12"
+dependencies = [
+    "natsort>=8.4",
+    "numpy>=2.0",
+    "openpyxl>=3.1",
+    "pandas>=2.3",
+    "pydantic>=2.10",
+    "pysam>=0.24",
+    "pyyaml>=6.0",
+    "typer>=0.15",
+    "xlsxwriter>=3.2",
+]
+
+[project.optional-dependencies]
+gui = ["PySide6>=6.8"]
+xls = ["xlrd>=2.0"]
+
+[dependency-groups]
+test = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "pytest-timeout>=2.3",
+]
+lint = [
+    "mypy>=1.14",
+    "ruff>=0.9",
+    "types-PyYAML>=6.0",
+]
+dev = [
+    { include-group = "test" },
+    { include-group = "lint" },
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gvi"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/README.md",
+    "/LICENSE",
+    "/pyproject.toml",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --strict-config -ra"
+xfail_strict = true
+timeout = 60
+markers = [
+    "unit: fast pure unit tests with no external I/O",
+    "integration: multi-module or filesystem pipeline tests",
+    "oracle: characterization tests pinned against legacy Python 3.6 golden baselines",
+]
+
+[tool.coverage.run]
+source = ["gvi"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "W"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+packages = ["gvi"]
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+ignore_missing_imports = true

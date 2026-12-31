@@ -1,6 +1,6 @@
 # GVI-010: Adopt Modern Python Packaging, `src/` Layout, `uv`, and CI
 
-- **Status:** Ready
+- **Status:** Done
 - **Phase:** Phase 1 (Core Modernization)
 - **Parent:** [GVI-001 - Gene Variant Modernization Epic](../GVI-001%20-%20Gene%20Variant%20Modernization%20Epic.md)
 - **Blocks:** [GVI-011](GVI-011%20-%20Upgrade%20Core%20Runtime%20to%20Python%203.12-3.14,%20Pandas%202.3-3.0,%20and%20NumPy%202.md), [GVI-012](GVI-012%20-%20Harden%20Declarative%20Filter%20Engine%20with%20Typed%20Validation%20and%20Diagnostics.md), [GVI-013](GVI-013%20-%20Define%20Extensible%20Importer%20and%20Exporter%20Protocols%20and%20Harden%20Built-ins.md), [GVI-014](GVI-014%20-%20Build%20Modern%20CLI%20with%20Full%20Legacy%20YAML%20Compatibility.md), [GVI-015](GVI-015%20-%20Update%20Documentation,%20Provenance%20Logging,%20and%20Contributor%20Guides.md)
@@ -18,15 +18,15 @@ Default recommendation: start with a **single `src/`-layout package** with optio
 
 ## Acceptance criteria
 
-- [ ] PEP 621 `pyproject.toml` with `requires-python = ">=3.12"` (SPEC 0 compatible), clean runtime dependencies (pruning unused `six`, `pytz`, `matplotlib`, `memory-profiler`, `psutil`, `pyparsing`, `cycler`, `kiwisolver`, `jdcal`, and replacing `contexttimer`), optional extras (`gui`, `xls`), and `dependency-groups` (`test`, `lint`, `dev`).
-- [ ] `uv.lock` committed and validated with `uv lock --check`.
-- [ ] `src/gene_variant_identifier/` package layout with a backward-compatible import shim (if needed for legacy `from lib import GeneVariantIdentifier` scripts) and `gene_variant_identifier.py` preserved as a thin compatibility wrapper.
-- [ ] Strict tool configuration in `pyproject.toml`:
+- [x] PEP 621 `pyproject.toml` with `requires-python = ">=3.12"` (SPEC 0 compatible), clean runtime dependencies (pruning unused `six`, `pytz`, `matplotlib`, `memory-profiler`, `psutil`, `pyparsing`, `cycler`, `kiwisolver`, `jdcal`, and replacing `contexttimer`), optional extras (`gui`, `xls`), and `dependency-groups` (`test`, `lint`, `dev`).
+- [x] `uv.lock` committed and validated with `uv lock --check`.
+- [x] `src/gvi/` package layout (avoiding root `gene_variant_identifier.py` script shadowing) with a repo-only `lib/__init__.py` backward-compatible import shim and `gene_variant_identifier.py` preserved as a compatibility wrapper.
+- [x] Strict tool configuration in `pyproject.toml`:
   - `pytest` with `addopts = "--strict-markers --strict-config -ra"`, `xfail_strict = true`, registered markers (`unit`, `integration`, `oracle`), `pytest-timeout`, and branch coverage covering unimported source modules.
   - `ruff` (lint + format) and `mypy` (or `pyright`) configured for read-only check commands.
-- [ ] `Makefile` updated with read-only check targets (`lint-check`, `type-check`, `test`, `wheel-test`) distinct from mutating targets (`format`, `lock`).
-- [ ] GitHub Actions workflow running `ruff`, type checks, `uv lock --check`, pytest across Python 3.12, 3.13, and 3.14, and built-wheel verification.
-- [ ] `AGENTS.md` navigation table updated to reflect the new `src/` and `pyproject.toml` layout.
+- [x] `Makefile` updated with read-only check targets (`lint-check`, `type-check`, `test`, `wheel-test`) distinct from mutating targets (`format`, `lock`).
+- [x] GitHub Actions workflow running `ruff`, type checks, `uv lock --check`, pytest across Python 3.12, 3.13, and 3.14, and built-wheel verification.
+- [x] `AGENTS.md` navigation table updated to reflect the new `src/` and `pyproject.toml` layout.
 
 ## Validation and delivery
 

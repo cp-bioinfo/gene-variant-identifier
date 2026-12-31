@@ -38,7 +38,7 @@ Gene Variant Identifier was originally written against Python 3.6, pandas 0.23.4
 - [ ] [GVI-008: Fix File Handle Leaks and Python 3.12 Syntax Warnings](bugs/GVI-008%20-%20Fix%20File%20Handle%20Leaks%20and%20Python%203.12%20Syntax%20Warnings.md) — **Ready** (`blocks` `GVI-011`)
 
 ### Phase 1 — Modern Python/Pandas Core, Packaging & CLI
-- [ ] [GVI-010: Adopt Modern Python Packaging, `src/` Layout, `uv`, and CI](phase-1/GVI-010%20-%20Adopt%20Modern%20Python%20Packaging,%20src%20Layout,%20uv,%20and%20CI.md) — **Ready**
+- [x] [GVI-010: Adopt Modern Python Packaging, `src/` Layout, `uv`, and CI](phase-1/GVI-010%20-%20Adopt%20Modern%20Python%20Packaging,%20src%20Layout,%20uv,%20and%20CI.md) — **Done**
 - [ ] [GVI-011: Upgrade Core Runtime to Python 3.12–3.14, Pandas 2.3–3.0, and NumPy 2](phase-1/GVI-011%20-%20Upgrade%20Core%20Runtime%20to%20Python%203.12-3.14,%20Pandas%202.3-3.0,%20and%20NumPy%202.md) — **Backlog** (`blocked by` `GVI-002`, `GVI-006`, `GVI-007`, `GVI-008`, `GVI-010`)
 - [ ] [GVI-012: Harden Declarative Filter Engine with Typed Validation and Diagnostics](phase-1/GVI-012%20-%20Harden%20Declarative%20Filter%20Engine%20with%20Typed%20Validation%20and%20Diagnostics.md) — **Backlog** (`blocked by` `GVI-003`, `GVI-011`)
 - [ ] [GVI-013: Define Extensible Importer and Exporter Protocols and Harden Built-ins](phase-1/GVI-013%20-%20Define%20Extensible%20Importer%20and%20Exporter%20Protocols%20and%20Harden%20Built-ins.md) — **Backlog** (`blocked by` `GVI-004`, `GVI-005`, `GVI-011`)

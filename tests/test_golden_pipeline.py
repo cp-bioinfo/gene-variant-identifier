@@ -5,7 +5,7 @@ import os
 import tempfile
 import unittest
 
-from lib import GeneVariantIdentifier
+from gvi import GeneVariantIdentifier
 from tests.oracle_capture import GOLDEN_DIR, run_scenario
 
 

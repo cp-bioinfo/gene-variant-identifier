@@ -3,7 +3,7 @@
 import unittest
 import pandas as pd
 
-from lib.filters import BooleanFilterTree
+from gvi.filters import BooleanFilterTree
 
 
 def _sample_df():

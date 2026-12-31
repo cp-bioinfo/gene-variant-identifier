@@ -5,7 +5,7 @@ from contexttimer import Timer
 # noinspection PyUnresolvedReferences
 from pysam import VariantFile
 
-from lib import columns as c
+from gvi import columns as c
 
 info_list_regex = re.compile(r'^.*: \'(.+)\'\s*$')
 info_list_sep_regex = re.compile(r'[|(]')

@@ -3,7 +3,7 @@ import re
 import glob
 import functools
 import pandas as pd
-from lib import columns as c
+from gvi import columns as c
 
 GENE_ID_REGEX = re.compile(r'^AT(?:[1-5]|M|C)G[0-9]{5}(?:\.[0-9]+)?$')  # assuming upper & stripped
 

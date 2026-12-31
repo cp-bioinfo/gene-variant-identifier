@@ -6,7 +6,7 @@ import pandas as pd
 import xlsxwriter
 from xlsxwriter.utility import xl_rowcol_to_cell, xl_col_to_name
 
-import lib.columns as c
+from gvi import columns as c
 
 SHEET_NAME_SUBS = {
     '[': '(',
