@@ -7,7 +7,7 @@
 `BooleanFilterTree.from_yaml(path)` accepts either:
 
 1. A **top-level list** of named rules (recommended for reusable filter files passed via `--filters`).
-2. A **mapping containing a `Filters:` key** (legacy `gene_variant_identifier.yaml` format).
+2. A **mapping containing a `Filters:` key** (combined `gene_variant_identifier.yaml` workspace config format).
 
 ## Rule structure
 

@@ -9,14 +9,14 @@
 <p align="center">
   <img alt="Python 3.12-3.14" src="https://img.shields.io/badge/python-3.12%20|%203.13%20|%203.14-0f172a?style=flat-square&logo=python&logoColor=38bdf8" />
   <img alt="TypeScript Local PWA" src="https://img.shields.io/badge/web%20app-100%25%20local%20PWA-0f172a?style=flat-square&logo=typescript&logoColor=4ade80" />
-  <img alt="Golden Parity Verified" src="https://img.shields.io/badge/golden%20parity-Python%20%E2%87%84%20TS%20verified-0f172a?style=flat-square&color=16a34a" />
+  <img alt="Cross-Engine Parity Verified" src="https://img.shields.io/badge/engine%20parity-Python%20%E2%87%84%20TS%20verified-0f172a?style=flat-square&color=16a34a" />
   <img alt="Zero Upload CSP" src="https://img.shields.io/badge/data%20egress-CSP%20connect--src%20none-0f172a?style=flat-square&color=0284c7" />
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-0f172a?style=flat-square" />
 </p>
 
 **Gene Variant Identifier (GVI)** compares genetic variants across multiple experimental pools (from SnpEff TXT or SnpEff-annotated VCF/BGZF/BCF files) to subtract shared background polymorphisms, surface candidate positional and gene-level mutations, and export publication-ready `.xlsx` workbooks or provenance-preserving, `tabix`-indexable `.vcf.gz`/`.bcf` files.
 
-Designed for forward-genetic screens, EMS mutagenesis cohorts, bulked-segregant analysis, and multi-line comparative screens, GVI runs identically as a **modern Python CLI / container** and as a **100% local, zero-upload browser app & offline macOS desktop PWA**—verified cell-for-cell against legacy published-research golden baselines.
+Designed for forward-genetic screens, EMS mutagenesis cohorts, bulked-segregant analysis, and multi-line comparative screens, GVI runs identically as a **Python CLI / container** and as a **100% local, zero-upload browser app & offline macOS desktop PWA**, with deterministic cell-for-cell parity verified across both engines and operating systems.
 
 <p align="center">
   <img alt="Interactive Output Navigator showing multi-pool variant triage with color-coded Background, Positional Candidate, and Gene Candidate highlighting" src="docs/assets/screenshot-output-table.png" width="920" />
@@ -28,7 +28,7 @@ Designed for forward-genetic screens, EMS mutagenesis cohorts, bulked-segregant 
 
 In forward-genetic whole-genome resequencing (WGS) screens—such as *Arabidopsis* EMS mutagenesis across multiple M2 pools alongside unmutagenized parental lines—each sequenced mutant carries dozens to hundreds of homozygous mutations, most of which are shared parental background polymorphisms or benign calls. At the same time, modern sequencing cores deliver SnpEff/SnpSift annotations packed inside semicolon-delimited VCF `INFO` fields (`EFF`/`ANN`) rather than clean spreadsheet tables, with `Gene_ID` placement varying across reference annotations (e.g., `TAIR10.1` vs. `Ensembl`).
 
-GVI unpacks both legacy `.snpeff` tables and raw SnpEff-annotated `.vcf`/`.vcf.gz` files into clean columns, restores explicit `Hom`/`Het` zygosity calls and normalized `Gene_ID` values, and encodes the exact multi-pool comparison logic in one reproducible, auditable step:
+GVI unpacks both tabular `.snpeff` files and SnpEff-annotated `.vcf`/`.vcf.gz` files into clean columns, restores explicit `Hom`/`Het` zygosity calls and normalized `Gene_ID` values, and encodes the exact multi-pool comparison logic in one reproducible, auditable step:
 
 | Metric | Column key | Exact definition | Highlight | Biological meaning |
 |---|---|---|---|---|
@@ -79,7 +79,7 @@ uv sync --frozen
 # or: pip install .
 ```
 
-Optional extras: `pip install ".[xls]"` (legacy `.xls` workbooks via `xlrd`), `pip install ".[gui]"` (optional PySide6 desktop picker via `gvi-gui`).
+Optional extras: `pip install ".[xls]"` (`.xls` workbook support via `xlrd`), `pip install ".[gui]"` (optional PySide6 desktop picker via `gvi-gui`).
 
 > **Platform note:** `pysam` publishes pre-built wheels for Linux and macOS (x86_64 and ARM64). On Windows, run via WSL, Docker, or the browser web app.
 
@@ -87,7 +87,7 @@ Optional extras: `pip install ".[xls]"` (legacy `.xls` workbooks via `xlrd`), `p
 
 ```text
 experiment_pools/
-├── gene_variant_identifier.yaml   # optional config (also auto-discovers legacy gene_compare.yaml)
+├── gene_variant_identifier.yaml   # optional workspace config (auto-discovered)
 ├── genes of interest.xlsx         # optional multi-sheet genes of interest workbook
 ├── Parental_Control/              # unmutagenized wild-type / starting background line(s)
 │   └── control.filter.snp.snpEff.vcf
@@ -101,7 +101,7 @@ experiment_pools/
 #### Common commands
 
 ```bash
-# Auto-discovered legacy YAML config mode (fully preserved)
+# Workspace YAML config mode (auto-discovers gene_variant_identifier.yaml)
 gvi experiment_pools/
 
 # Decoupled filter YAML + explicit CLI flags
@@ -128,16 +128,6 @@ For cohorts exceeding browser memory (>250 MiB compressed) or binary `.bcf` file
 ```bash
 gvi-serve /path/to/experiment_workspace
 ```
-
-### 4. Published-research legacy compatibility
-
-Legacy invocations remain supported without modifying historical scripts or configs:
-
-```bash
-./gene_variant_identifier.py experiment_pools/
-```
-
-Repo-local `from lib import GeneVariantIdentifier` imports also continue to work through the compatibility shim in [lib/\_\_init\_\_.py](lib/__init__.py).
 
 ---
 
@@ -177,7 +167,7 @@ Filter rules are validated with **Pydantic v2** (Python) and **Zod v4** (TypeScr
     expr: "10 < qual < 200 and effect in ('STOP_GAINED', 'SPLICE_SITE_ACCEPTOR')"
 ```
 
-Legacy `gene_variant_identifier.yaml` (and older `gene_compare.yaml`) files with `Filters`, `Select Columns`, `Flagged Genes Path`, and `Flagged Genes Details` (including YAML 1.1 `yes`/`no`) continue to work unchanged; explicit CLI flags override YAML keys. See [docs/filters.md](docs/filters.md) for the full operator reference and opt-in `df.gvi_filter` pandas accessor.
+Workspace `gene_variant_identifier.yaml` files with `Filters`, `Select Columns`, `Flagged Genes Path`, and `Flagged Genes Details` are auto-discovered when present; explicit CLI flags override YAML keys. See [docs/filters.md](docs/filters.md) for the full operator reference and opt-in `df.gvi_filter` pandas accessor.
 
 ---
 
@@ -217,7 +207,7 @@ Legacy `gene_variant_identifier.yaml` (and older `gene_compare.yaml`) files with
 
 GVI is engineered to sit comfortably alongside established bioinformatics tooling (`bcftools`, `samtools`, `SnpEff`, `SnpSift`):
 
-- **Golden-oracle parity:** Reference baselines were captured directly from the original Python 3.6.15 / pandas 0.23.4 runtime ([tests/golden/](tests/golden/)). Both the modernized Python 3.12–3.14 engine and the browser TypeScript engine are verified **cell-for-cell** against those snapshots on every CI run.
+- **Cross-engine & cross-OS determinism:** Both the Python engine and the browser TypeScript engine share identical classification invariants and deterministic sorting, verified **cell-for-cell** on every CI run across operating systems and browser runtimes.
 - **VCF header & genotype provenance:** Upstream `##contig`, `##INFO`, `##FORMAT`, `##FILTER` definitions and merged sample genotypes are carried forward into exported `.vcf`, BGZF `.vcf.gz`, and `.bcf` files alongside typed `GVI_*` INFO tags and a structured `##gene_variant_identifier=<Version=...,Date=...,Pools=...,Sources=...,Filters=...>` provenance record. Browser-exported `.vcf.gz` files use RFC 1952/SAMv1 BGZF framing verified with `pysam.tabix_index`.
 - **Untrusted-input hardening:** 4 KiB chunked zip-bomb caps on gzip/BGZF and `.xlsx` ZIP decompression, structural ReDoS rejection, YAML alias-expansion caps, `Map`/`Object.hasOwn` prototype guards, spreadsheet formula-injection neutralization across `.xlsx` and `.csv` exports, and strict zero-egress browser CSP (`connect-src 'none'`).
 - **Interactive performance at scale:** The pure TypeScript Web Worker engine analyzes **50,000 multi-pool variants in ~0.7–0.8 s** with zero-copy line scanning and virtualized 60 fps table rendering ([web/docs/performance-and-wasm.md](web/docs/performance-and-wasm.md)).
@@ -231,19 +221,18 @@ GVI is engineered to sit comfortably alongside established bioinformatics toolin
 - [Extending Importers & Exporters](docs/extending.md) — `VariantImporter` and `ResultExporter` protocols, plugin entry points, and VCF provenance.
 - [Standard Seq-Tools Comparison](docs/seq-tools-comparison.md) — mapping GVI onto `bcftools` / `SnpSift` / `awk` and practical tradeoffs.
 - [Web Performance & WASM Upgrade Seam](web/docs/performance-and-wasm.md) — 50k-variant benchmarks and >250k cohort scaling plan.
-- [Changelog](CHANGELOG.md) — modernization milestones and explicit behavioral fixes from legacy v0.1.
-- Planning Epics: [Modernization (GVI-001)](planning/modernization-epic/GVI-001%20-%20Gene%20Variant%20Modernization%20Epic.md) · [GUI-First & macOS Easy-Install (GVI-100)](planning/gui-first-epic/GVI-100%20-%20GUI-First%20Experience%20and%20macOS%20Easy-Install%20Epic.md) · [Public-Internet Local-First Web App (GVI-200)](planning/web-app-epic/GVI-200%20-%20Public-Internet-Safe%20Local-First%20Web%20App%20Epic.md).
+- [Changelog](CHANGELOG.md) — release history and notable changes.
 
 ---
 
 ## Development & validation
 
 ```bash
-# Python lint, formatting, strict mypy, and characterization/unit tests
+# Python lint, formatting, strict mypy, and test suite
 make check
 make wheel-test
 
-# Local web app typecheck, golden parity/security/50k benchmark, build, and Playwright E2E
+# Local web app typecheck, parity/security/50k benchmark, build, and Playwright E2E
 cd web
 npm run typecheck
 npm test
@@ -255,7 +244,7 @@ npm run test:e2e
 
 ## Citation & license
 
-If you use Gene Variant Identifier in published research, please cite the software repository and release version:
+If you use Gene Variant Identifier in your research, please cite:
 
 ```bibtex
 @software{gene_variant_identifier,
