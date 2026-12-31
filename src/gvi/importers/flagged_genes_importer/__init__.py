@@ -2,6 +2,7 @@ import functools
 import glob
 import logging
 import os
+import re
 
 import pandas as pd
 
@@ -13,8 +14,18 @@ GENE_ID_REGEX = c.DEFAULT_GENE_ID_REGEX
 
 
 class FlaggedGenesImporter:
-    def __init__(self, path=None, filename=None, details=False):
+    def __init__(
+        self,
+        path=None,
+        filename=None,
+        details=False,
+        gene_id_pattern: str | re.Pattern[str] | None = GENE_ID_REGEX,
+    ):
         self.absolute_path = None
+        if isinstance(gene_id_pattern, str):
+            self.gene_id_regex = re.compile(gene_id_pattern) if gene_id_pattern else None
+        else:
+            self.gene_id_regex = gene_id_pattern
 
         if filename is None:
             return
@@ -53,15 +64,20 @@ class FlaggedGenesImporter:
             for sheet_name, frame in sheets.items()
         }
 
-        flagged_frames = [
-            sheet[sheet.str.match(GENE_ID_REGEX)]
-            .drop_duplicates()
-            .sort_values()
-            .to_frame(name=c.gene_id)
-            .assign(**{sheet_name: True})
-            .set_index(c.gene_id)
-            for sheet_name, sheet in flagged_genes.items()
-        ]
+        flagged_frames = []
+        for sheet_name, sheet in flagged_genes.items():
+            matched = (
+                sheet[sheet.str.match(self.gene_id_regex)]
+                if self.gene_id_regex is not None
+                else sheet[(sheet != "") & (sheet != "NAN")]
+            )
+            flagged_frames.append(
+                matched.drop_duplicates()
+                .sort_values()
+                .to_frame(name=c.gene_id)
+                .assign(**{sheet_name: True})
+                .set_index(c.gene_id)
+            )
 
         if not flagged_frames:
             return pd.DataFrame(columns=[c.flagged_gene])

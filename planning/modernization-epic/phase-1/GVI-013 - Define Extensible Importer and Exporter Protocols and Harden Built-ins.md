@@ -1,6 +1,6 @@
 # GVI-013: Define Extensible Importer and Exporter Protocols and Harden Built-ins
 
-- **Status:** Backlog
+- **Status:** Done
 - **Phase:** Phase 1 (Core Modernization)
 - **Parent:** [GVI-001 - Gene Variant Modernization Epic](../GVI-001%20-%20Gene%20Variant%20Modernization%20Epic.md)
 - **Blocked by:** [GVI-004](../bugs/GVI-004%20-%20Fix%20XlsxExporter%20Autofilter%20Off-by-One%20and%20Sheet%20Name%20Truncation.md), [GVI-005](../bugs/GVI-005%20-%20Fix%20VcfImporter%20Schema%20Fallback%20and%20Annotation%20Handling%20Bugs.md), [GVI-011](GVI-011%20-%20Upgrade%20Core%20Runtime%20to%20Python%203.12-3.14,%20Pandas%202.3-3.0,%20and%20NumPy%202.md)
@@ -14,14 +14,14 @@ Defining lightweight `typing.Protocol` interfaces and a simple registry (with st
 
 ## Acceptance criteria
 
-- [ ] `VariantImporter` and `ResultExporter` `typing.Protocol` interfaces defined, with a built-in registry and optional third-party plugin discovery via `importlib.metadata.entry_points` (`gvi.importers`, `gvi.exporters`).
-- [ ] Pure analysis pipeline (`analyse` and hit/ratio computations) separated cleanly from filesystem discovery, loading, and exporting so callers can pass DataFrames directly without disk I/O.
-- [ ] Configurable domain defaults with backward-compatible *Arabidopsis* defaults:
-  - Gene-ID regex configurable (defaulting to the unified `^AT(?:[1-5]|M|C)G[0-9]{5}(?:\.[0-9]+)?$` pattern, with an option to disable regex filtering for arbitrary organism gene IDs).
-  - Homozygous value configurable (defaulting to `'Hom'`, resolving the `# TODO: make expected value configurable` in `lib/columns.py`).
-- [ ] **VCF provenance capture:** `VcfImporter` captures and attaches source VCF header metadata (contigs, `INFO`/`FORMAT`/`FILTER` definitions, source header lines, and file paths) to an import provenance object alongside the DataFrame so downstream exporters (`GVI-021`) and logs can carry provenance forward without re-parsing headers from scratch.
-- [ ] Built-in `SnpEffImporter`, `VcfImporter`, `FlaggedGenesImporter`, and `XlsxExporter` conform to the protocols and emit structured `logging` messages instead of `print(...)`.
-- [ ] `GeneVariantIdentifier` accepts injected importers/exporters/filter/config while preserving `GeneVariantIdentifier(pool_root)` legacy construction.
+- [x] `VariantImporter` and `ResultExporter` `typing.Protocol` interfaces defined in `src/gvi/protocols.py`, with built-in registry and third-party plugin discovery via `importlib.metadata.entry_points` (`gvi.importers`, `gvi.exporters`) in `src/gvi/registry.py`.
+- [x] Pure analysis pipeline (`src/gvi/analysis.py`) separated cleanly from filesystem discovery, loading, and exporting so callers can pass DataFrames directly without disk I/O.
+- [x] Configurable domain defaults with backward-compatible *Arabidopsis* defaults:
+  - Gene-ID regex configurable across `VcfImporter`, `FlaggedGenesImporter`, and `GeneVariantIdentifier` (defaulting to `columns.DEFAULT_GENE_ID_REGEX`, with `None`/`""` disabling regex filtering for arbitrary organisms).
+  - Homozygous value configurable (`hom_value`, defaulting to `'Hom'`).
+- [x] **VCF provenance capture:** `VcfImporter` captures `VcfSourceProvenance` (full header text, contigs, `INFO`/`FORMAT`/`FILTER` IDs, samples, pool, and source path) for downstream exporters (`GVI-021`) and run provenance logging.
+- [x] Built-in `SnpEffImporter`, `VcfImporter`, `FlaggedGenesImporter`, and `XlsxExporter` conform to the protocols and emit structured `logging` messages instead of `print(...)`.
+- [x] `GeneVariantIdentifier` accepts injected importers/exporters/filter/config overrides while preserving `GeneVariantIdentifier(pool_root)` legacy construction.
 
 ## Validation and delivery
 

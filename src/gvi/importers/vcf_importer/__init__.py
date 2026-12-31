@@ -7,6 +7,7 @@ import pandas as pd
 from pysam import VariantFile
 
 from gvi import columns as c
+from gvi.protocols import VcfSourceProvenance
 
 logger = logging.getLogger(__name__)
 
@@ -17,9 +18,35 @@ gene_id_regex = c.DEFAULT_GENE_ID_REGEX
 
 
 class VcfImporter:
-    def __init__(self, data_filter=None, select=None):
+    def __init__(
+        self,
+        data_filter=None,
+        select=None,
+        gene_id_pattern: str | re.Pattern[str] | None = gene_id_regex,
+    ):
         self._filter = data_filter
         self._select = select
+        if isinstance(gene_id_pattern, str):
+            self._gene_id_regex = re.compile(gene_id_pattern) if gene_id_pattern else None
+        else:
+            self._gene_id_regex = gene_id_pattern
+        self.provenance: list[VcfSourceProvenance] = []
+
+    @staticmethod
+    def capture_provenance(
+        pool_dir: str, filename: str, vcf_in: VariantFile
+    ) -> VcfSourceProvenance:
+        header = vcf_in.header
+        return VcfSourceProvenance(
+            pool=pool_dir,
+            path=filename,
+            header_text=str(header),
+            contigs=tuple(str(k) for k in header.contigs),
+            info_ids=tuple(str(k) for k in header.info),
+            format_ids=tuple(str(k) for k in header.formats),
+            filter_ids=tuple(str(k) for k in header.filters),
+            samples=tuple(str(s) for s in header.samples),
+        )
 
     @classmethod
     def can_load(cls, filename):
@@ -44,6 +71,7 @@ class VcfImporter:
         t0 = time.perf_counter()
         vcf_in = VariantFile(filename)
         try:
+            source_provenance = self.capture_provenance(pool_dir, filename, vcf_in)
             type_info_keys = ["TYPE", "VARTYPE"]
             type_info_key = None
             for _id in type_info_keys:
@@ -184,17 +212,18 @@ class VcfImporter:
         finally:
             vcf_in.close()
 
+        self.provenance.append(source_provenance)
+
         if c.gene_id not in df.columns:
             gene_id_candidates = {}
+            pattern = self._gene_id_regex
 
             if c.gene_name in df.columns:
+                series = df[c.gene_name].astype(str).str.upper().str.strip()
                 num_gene_ids_in_gene_name_col = (
-                    df[c.gene_name]
-                    .astype(str)
-                    .str.upper()
-                    .str.strip()
-                    .str.match(gene_id_regex)
-                    .sum()
+                    int(series.str.match(pattern).sum())
+                    if pattern is not None
+                    else int((series != "").sum())
                 )
 
                 gene_id_candidates[c.gene_name] = {
@@ -207,11 +236,11 @@ class VcfImporter:
                 maybe_gene_ids_from_transcript_ids = (
                     df[c.transcript_id].astype(str).str.split(".").str[0]
                 )
+                series = maybe_gene_ids_from_transcript_ids.str.upper().str.strip()
                 num_gene_ids_in_transcripts = (
-                    maybe_gene_ids_from_transcript_ids.str.upper()
-                    .str.strip()
-                    .str.match(gene_id_regex)
-                    .sum()
+                    int(series.str.match(pattern).sum())
+                    if pattern is not None
+                    else int((series != "").sum())
                 )
 
                 gene_id_candidates[c.transcript_id] = {
