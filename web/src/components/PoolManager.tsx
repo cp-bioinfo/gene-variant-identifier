@@ -338,30 +338,22 @@ export function PoolManager({
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                     {poolFiles.map((f) => (
-                      <div
-                        key={`${f.pool}/${f.filename}`}
-                        className="row-flex"
-                        style={{
-                          justifyContent: "space-between",
-                          background: "#fff",
-                          padding: "5px 8px",
-                          borderRadius: 6,
-                          border: "1px solid var(--border)",
-                        }}
-                      >
+                      <div key={`${f.pool}/${f.filename}`} className="file-row-item">
                         <button
                           type="button"
                           className="file-link-btn"
                           onClick={() => onPreviewFile(f)}
                           title={`Quick-view ${f.pool}/${f.filename}`}
                         >
-                          <FileText size={13} color="#2563eb" style={{ flexShrink: 0 }} />
+                          <FileText size={13} color="#1d4ed8" style={{ flexShrink: 0 }} />
                           <span className="file-link-name">{f.filename}</span>
                           <span className="muted">
                             ({(f.data.byteLength / 1024).toFixed(1)} KiB)
                           </span>
+                          <span className="file-row-cue">Quick view</span>
                         </button>
                         <button
+                          type="button"
                           className="btn btn-sm"
                           onClick={() => onRemoveFile(f.pool, f.filename)}
                           title="Remove file"

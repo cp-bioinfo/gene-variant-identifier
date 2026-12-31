@@ -237,11 +237,14 @@ export function FlaggedGenesManager({
         </div>
 
         {lists.length > 0 && (
-          <>
-            <div className="sheet-tabs" style={{ marginBottom: 12 }}>
+          <div>
+            <div className="sheet-tabs" role="tablist" aria-label="Genes of Interest lists">
               {lists.map((list, idx) => (
                 <button
                   key={`${list.name}-${idx}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === safeIdx}
                   className={`sheet-tab ${idx === safeIdx ? "active" : ""}`}
                   onClick={() => setActiveIdx(idx)}
                 >
@@ -252,10 +255,19 @@ export function FlaggedGenesManager({
             </div>
 
             {activeList && (
-              <div className="rule-card">
+              <div
+                className="tab-panel"
+                role="tabpanel"
+                aria-label={activeList.name}
+                style={{ display: "flex", flexDirection: "column", gap: 10 }}
+              >
                 <div className="row-flex" style={{ justifyContent: "space-between" }}>
                   <strong>{activeList.name}</strong>
-                  <button className="btn btn-danger btn-sm" onClick={() => removeList(safeIdx)}>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    onClick={() => removeList(safeIdx)}
+                  >
                     <Trash2 size={12} /> Delete List
                   </button>
                 </div>
@@ -269,7 +281,7 @@ export function FlaggedGenesManager({
                     onChange={(e) => setPasteText(e.target.value)}
                     placeholder="Paste gene IDs separated by newlines, commas, or tabs (e.g. AT3G12345, ATMG00001)"
                   />
-                  <button className="btn btn-primary" onClick={addPastedGenes}>
+                  <button type="button" className="btn btn-primary" onClick={addPastedGenes}>
                     <Plus size={14} /> Add Genes
                   </button>
                 </div>
@@ -296,6 +308,7 @@ export function FlaggedGenesManager({
                       >
                         {gene}
                         <button
+                          type="button"
                           onClick={() => removeGene(gene)}
                           style={{
                             border: "none",
@@ -315,7 +328,7 @@ export function FlaggedGenesManager({
                 </div>
               </div>
             )}
-          </>
+          </div>
         )}
       </div>
     </div>

@@ -469,13 +469,14 @@ export function App() {
             className="brand-icon"
             src={`${import.meta.env.BASE_URL}icon.svg`}
             alt=""
-            width={28}
-            height={28}
+            width={26}
+            height={26}
           />
           <h1>Gene Variant Identifier</h1>
-          <span className="privacy-pill">
-            <ShieldCheck size={14} /> Works 100% offline • Nothing ever uploaded • No trackers or
-            telemetry
+          <span className="topbar-divider" aria-hidden="true" />
+          <span className="privacy-note">
+            <ShieldCheck size={14} color="#4ade80" style={{ flexShrink: 0 }} />
+            <span>Works 100% offline • Nothing ever uploaded • No trackers or telemetry</span>
             <InfoTip
               label="How offline privacy works"
               title="100% private & offline"
@@ -492,30 +493,42 @@ export function App() {
         <div className="topbar-actions">
           <button
             type="button"
-            className="btn btn-ghost-dark btn-sm"
+            className="topbar-tool-btn"
             onClick={() => setShowTour(true)}
           >
             <HelpCircle size={13} /> Quick Guide
           </button>
           <button
             type="button"
-            className="btn btn-ghost-dark btn-sm"
+            className="topbar-tool-btn"
             onClick={() => setShowMacModal(true)}
           >
             <Laptop size={13} /> Install on macOS
           </button>
+          <span className="topbar-divider" aria-hidden="true" />
           <a
-            className="btn btn-ghost-dark btn-sm btn-link"
+            className="topbar-link"
             href={REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
             title="View source code, documentation, and CLI releases on GitHub"
           >
-            <ExternalLink size={13} /> GitHub
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+            </svg>
+            <span>GitHub</span>
+            <ExternalLink size={11} style={{ opacity: 0.7 }} aria-hidden="true" />
           </a>
+          <span className="topbar-divider" aria-hidden="true" />
           <button
             type="button"
-            className="btn btn-ghost-dark btn-sm"
+            className="topbar-tool-btn"
             onClick={() => void handleResetWorkspace()}
             title="Clear saved settings and loaded files from this browser"
           >
@@ -524,40 +537,53 @@ export function App() {
         </div>
       </header>
 
-      <nav className="nav-bar">
-        <div className="nav-tabs">
+      <nav className="nav-bar" aria-label="Workspace navigation">
+        <div className="nav-tabs" role="tablist" aria-label="Workspace sections">
           <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "pools"}
             className={`nav-tab ${tab === "pools" ? "active" : ""}`}
             onClick={() => setTab("pools")}
           >
-            <FolderKanban size={15} /> 1. Pools &amp; Files
+            <FolderKanban size={14} /> 1. Pools &amp; Files
             <span className="badge">{files.length}</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "filters"}
             className={`nav-tab ${tab === "filters" ? "active" : ""}`}
             onClick={() => setTab("filters")}
           >
-            <SlidersHorizontal size={15} /> 2. Filters &amp; Columns
+            <SlidersHorizontal size={14} /> 2. Filters &amp; Columns
             <span className="badge">{rules.length}</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "genes"}
             className={`nav-tab ${tab === "genes" ? "active" : ""}`}
             onClick={() => setTab("genes")}
           >
-            <Star size={15} /> 3. Genes of Interest
+            <Star size={14} /> 3. Genes of Interest
             <span className="badge">{flaggedLists.length}</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "output"}
             className={`nav-tab ${tab === "output" ? "active" : ""}`}
             onClick={() => setTab("output")}
             disabled={!result}
+            title={!result ? "Run an analysis first to inspect results" : undefined}
           >
-            <Table2 size={15} /> 4. Output Navigator
+            <Table2 size={14} /> 4. Output Navigator
             {result && <span className="badge">{result.analysis.sheetOrder.length}</span>}
           </button>
         </div>
 
-        <div className="row-flex" style={{ padding: "8px 0" }}>
+        <div className="nav-actions">
           <span className="muted heading-with-tip" style={{ fontSize: 12 }}>
             {storageLabel}
             <InfoTip label="About local auto-save" title="Automatic local save" align="right">

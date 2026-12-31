@@ -94,7 +94,7 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
     // Run analysis inside Web Worker -> automatically navigates to Output Navigator
     await page.getByRole("button", { name: /Run Analysis/ }).first().click();
     await expect(page.getByText("Surviving Variants")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole("button", { name: /Candidate: Gene/ })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Candidate: Gene/ })).toBeVisible();
 
     // Capture unobstructed Output Navigator hero + Row Inspector drawer view
     if (CAPTURE) {
@@ -105,8 +105,10 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
       await page.getByRole("button", { name: "Close" }).click();
     }
 
-    // Open Candidate: Gene sheet and click first body row to open Row Inspector drawer
-    await page.getByRole("button", { name: /Candidate: Gene/ }).click();
+    // Open Candidate: Gene sheet tab and click first body row to open Row Inspector drawer
+    const candGeneTab = page.getByRole("tab", { name: /Candidate: Gene/ });
+    await candGeneTab.click();
+    await expect(candGeneTab).toHaveAttribute("aria-selected", "true");
     await expect(page.getByText("AT1G00002").first()).toBeVisible();
     await page.locator(".vtable-row-body").first().click();
     await expect(page.locator(".drawer-panel")).toBeVisible();
@@ -148,7 +150,7 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
     expect(fs.readFileSync(csvPath!, "utf-8")).toContain("Gene_ID");
 
     // Inspect Filters tab (bidirectional visual + YAML + attrition funnel)
-    await page.getByRole("button", { name: /2\. Filters/ }).click();
+    await page.getByRole("tab", { name: /2\. Filters/ }).click();
     await expect(page.getByText("Last Run Attrition Funnel")).toBeVisible();
 
     if (CAPTURE) {
@@ -167,7 +169,7 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
     await page.getByRole("button", { name: "Visual Builder" }).click();
 
     // Inspect Genes of Interest tab
-    await page.getByRole("button", { name: /3\. Genes of Interest/ }).click();
+    await page.getByRole("tab", { name: /3\. Genes of Interest/ }).click();
     await expect(page.getByText("Pathway_A").first()).toBeVisible();
     await expect(page.getByText("AT3G12345").first()).toBeVisible();
 
@@ -226,7 +228,7 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
     await tourDialog.getByRole("button", { name: "Try Sample Data" }).click();
     await expect(tourDialog).toBeHidden();
     await expect(page.getByText("Surviving Variants")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole("button", { name: /Candidate: Gene/ })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Candidate: Gene/ })).toBeVisible();
   });
 
   test("file quick view supports multi-page navigation and filtered paging on larger files", async ({

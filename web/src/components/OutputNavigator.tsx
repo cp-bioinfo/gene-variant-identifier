@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   flexRender,
   getCoreRowModel,
@@ -10,7 +10,7 @@ import {
   type VisibilityState,
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDown, ArrowUp, Columns3, Download, FileText, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Columns3, Download, FileText, Search, X } from "lucide-react";
 import { COL, COLUMNS, outputColumnTitle, type VariantRow } from "../engine/columns.ts";
 import { exportRowsToCsv } from "../engine/csvExporter.ts";
 import type { InputPoolFile, PipelineRunResult } from "../engine/pipeline.ts";
@@ -36,15 +36,22 @@ type QuickFilter =
   | "hom_only"
   | "high_impact";
 
-const QUICK_FILTERS: ReadonlyArray<{ id: QuickFilter; label: string }> = [
+const QUICK_FILTERS: ReadonlyArray<{ id: QuickFilter; label: string; swatch?: string }> = [
   { id: "all", label: "All Rows" },
-  { id: "background", label: "Background (>0)" },
-  { id: "cand_pos", label: "Positional Candidates" },
-  { id: "cand_gene", label: "Gene Candidates" },
-  { id: "flagged", label: "Flagged Genes" },
+  { id: "background", label: "Background (>0)", swatch: "#64748b" },
+  { id: "cand_pos", label: "Positional Candidates", swatch: "#ca8a04" },
+  { id: "cand_gene", label: "Gene Candidates", swatch: "#16a34a" },
+  { id: "flagged", label: "Flagged Genes", swatch: "#0284c7" },
   { id: "hom_only", label: "Hom Only" },
   { id: "high_impact", label: "HIGH Impact" },
 ];
+
+const SUMMARY_SHEET_ACCENTS: Readonly<Record<string, string>> = {
+  [COLUMNS[COL.background].title]: "#64748b",
+  [COLUMNS[COL.cand_pos].title]: "#ca8a04",
+  [COLUMNS[COL.cand_gene].title]: "#16a34a",
+  [COLUMNS[COL.flagged_gene].title]: "#0284c7",
+};
 
 function formatCellValue(colKey: string, val: unknown): string {
   if (val === null || val === undefined) return "";
@@ -226,11 +233,14 @@ export function OutputNavigator({
     return matched;
   }, [inspectedRow, files, safeSheetName, result.poolDirs, activeTable.columns, vcfProvenance]);
 
+  const poolSheetNames = analysis.sheetOrder.filter((s) => result.poolDirs.includes(s));
+  const summarySheetNames = analysis.sheetOrder.filter((s) => !result.poolDirs.includes(s));
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {/* Top KPI summary bar */}
       <div className="kpi-grid">
-        <div className="kpi-card">
+        <div className="kpi-card" style={{ "--kpi-accent": "#1d4ed8" } as CSSProperties}>
           <div className="kpi-label heading-with-tip">
             Surviving Variants
             <InfoTip label="About Surviving Variants" title="Variants after filtering" align="left">
@@ -241,7 +251,7 @@ export function OutputNavigator({
           <div className="kpi-value">{result.loadedRows.length.toLocaleString()}</div>
           <div className="muted">from {result.totalInputRows.toLocaleString()} input rows</div>
         </div>
-        <div className="kpi-card">
+        <div className="kpi-card" style={{ "--kpi-accent": "#64748b" } as CSSProperties}>
           <div className="kpi-label heading-with-tip">
             Background Hits
             <InfoTip label="About Background Hits" title="Gray rows — Background">
@@ -252,7 +262,7 @@ export function OutputNavigator({
           <div className="kpi-value">{bgCount.toLocaleString()}</div>
           <div className="muted">shared across pools</div>
         </div>
-        <div className="kpi-card">
+        <div className="kpi-card" style={{ "--kpi-accent": "#ca8a04" } as CSSProperties}>
           <div className="kpi-label heading-with-tip">
             Positional Candidates
             <InfoTip label="About Positional Candidates" title="Yellow rows — Positional Candidates">
@@ -263,7 +273,7 @@ export function OutputNavigator({
           <div className="kpi-value">{posCount.toLocaleString()}</div>
           <div className="muted">within-pool, non-bg</div>
         </div>
-        <div className="kpi-card">
+        <div className="kpi-card" style={{ "--kpi-accent": "#16a34a" } as CSSProperties}>
           <div className="kpi-label heading-with-tip">
             Candidate Genes
             <InfoTip label="About Candidate Genes" title="Green rows — Candidate Genes">
@@ -274,7 +284,7 @@ export function OutputNavigator({
           <div className="kpi-value">{uniqueCandGenes.toLocaleString()}</div>
           <div className="muted">{geneRows.length.toLocaleString()} rows across pools</div>
         </div>
-        <div className="kpi-card">
+        <div className="kpi-card" style={{ "--kpi-accent": "#0284c7" } as CSSProperties}>
           <div className="kpi-label heading-with-tip">
             Flagged Gene Hits
             <InfoTip label="About Flagged Gene Hits" title="Blue tag — Genes of Interest" align="right">
@@ -345,14 +355,18 @@ export function OutputNavigator({
           </div>
         </div>
 
-        {/* Sheet tabs */}
-        <div className="sheet-tabs" style={{ marginBottom: 12 }}>
-          {analysis.sheetOrder.map((sheetName) => {
+        {/* Connected Workbook Sheet Tabs */}
+        <div className="sheet-tabs" role="tablist" aria-label="Output workbook sheets">
+          {poolSheetNames.map((sheetName) => {
             const count = analysis.sheets[sheetName]?.rows.length ?? 0;
+            const isSelected = sheetName === safeSheetName;
             return (
               <button
                 key={sheetName}
-                className={`sheet-tab ${sheetName === safeSheetName ? "active" : ""}`}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                className={`sheet-tab ${isSelected ? "active" : ""}`}
                 onClick={() => {
                   setActiveSheet(sheetName);
                   setSorting([]);
@@ -364,150 +378,205 @@ export function OutputNavigator({
               </button>
             );
           })}
-        </div>
 
-        {/* Filter & Search Toolbar */}
-        <div className="row-flex" style={{ justifyContent: "space-between", marginBottom: 10 }}>
-          <div className="row-flex" style={{ flex: 1 }}>
-            <div style={{ position: "relative", minWidth: 240, flex: "0 1 320px" }}>
-              <Search
-                size={14}
-                style={{
-                  position: "absolute",
-                  left: 9,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  color: "var(--text-muted)",
-                }}
-              />
-              <input
-                className="input"
-                style={{ width: "100%", paddingLeft: 30 }}
-                value={globalFilter}
-                onChange={(e) => setGlobalFilter(e.target.value)}
-                placeholder="Search chromo, position, gene, effect..."
-              />
-            </div>
+          {poolSheetNames.length > 0 && summarySheetNames.length > 0 && (
+            <span className="sheet-tab-divider" aria-hidden="true" />
+          )}
 
-            <div className="chip-row">
-              {QUICK_FILTERS.map((qf) => (
-                <button
-                  key={qf.id}
-                  className={`chip ${quickFilter === qf.id ? "active" : ""}`}
-                  onClick={() => setQuickFilter(qf.id)}
-                >
-                  {qf.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="row-flex">
-            <span className="muted">
-              Showing <strong>{rows.length.toLocaleString()}</strong> of{" "}
-              {activeTable.rows.length.toLocaleString()}
-            </span>
-            <button
-              className="btn btn-sm"
-              onClick={() => setShowColumnMenu((prev) => !prev)}
-            >
-              <Columns3 size={13} /> Columns
-            </button>
-          </div>
-        </div>
-
-        {showColumnMenu && (
-          <div className="rule-card" style={{ marginBottom: 10 }}>
-            <div className="row-flex" style={{ justifyContent: "space-between" }}>
-              <strong style={{ fontSize: 12.5 }}>Toggle Visible Columns</strong>
+          {summarySheetNames.map((sheetName) => {
+            const count = analysis.sheets[sheetName]?.rows.length ?? 0;
+            const isSelected = sheetName === safeSheetName;
+            const accent = SUMMARY_SHEET_ACCENTS[sheetName];
+            return (
               <button
-                className="btn btn-sm"
-                onClick={() => setColumnVisibility({})}
+                key={sheetName}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                className={`sheet-tab ${isSelected ? "active" : ""}`}
+                style={accent ? ({ "--tab-accent": accent } as CSSProperties) : undefined}
+                onClick={() => {
+                  setActiveSheet(sheetName);
+                  setSorting([]);
+                  setInspectedRow(null);
+                }}
               >
-                Show All
+                {accent && (
+                  <span
+                    className="sheet-tab-swatch"
+                    style={{ background: accent }}
+                    aria-hidden="true"
+                  />
+                )}
+                {sheetName}
+                <span className="badge">{count.toLocaleString()}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Connected Tab Panel */}
+        <div className="tab-panel" role="tabpanel" aria-label={safeSheetName}>
+          {/* Filter & Search Toolbar */}
+          <div className="row-flex" style={{ justifyContent: "space-between", marginBottom: 10 }}>
+            <div className="row-flex" style={{ flex: 1 }}>
+              <div style={{ position: "relative", minWidth: 240, flex: "0 1 320px" }}>
+                <Search
+                  size={14}
+                  style={{
+                    position: "absolute",
+                    left: 9,
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    color: "var(--text-muted)",
+                  }}
+                />
+                <input
+                  className="input"
+                  style={{ width: "100%", paddingLeft: 30 }}
+                  value={globalFilter}
+                  onChange={(e) => setGlobalFilter(e.target.value)}
+                  placeholder="Search chromo, position, gene, effect..."
+                />
+              </div>
+
+              <div className="chip-row">
+                {QUICK_FILTERS.map((qf) => (
+                  <button
+                    key={qf.id}
+                    type="button"
+                    className={`chip ${quickFilter === qf.id ? "active" : ""}`}
+                    aria-pressed={quickFilter === qf.id}
+                    onClick={() => setQuickFilter(qf.id)}
+                  >
+                    {qf.swatch && (
+                      <span
+                        className="chip-swatch"
+                        style={{ background: qf.swatch }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    {qf.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="row-flex">
+              <span className="muted">
+                Showing <strong>{rows.length.toLocaleString()}</strong> of{" "}
+                {activeTable.rows.length.toLocaleString()}
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setShowColumnMenu((prev) => !prev)}
+              >
+                <Columns3 size={13} /> Columns
               </button>
             </div>
-            <div className="chip-row">
-              {table.getAllLeafColumns().map((col) => (
-                <button
-                  key={col.id}
-                  className={`chip ${col.getIsVisible() ? "active" : ""}`}
-                  onClick={() => col.toggleVisibility()}
-                >
-                  {outputColumnTitle(col.id)}
-                </button>
-              ))}
-            </div>
           </div>
-        )}
 
-        {/* Virtualized Data Grid */}
-        <div ref={scrollRef} className="vtable-scroll">
-          <div style={{ minWidth: `${Math.max(totalWidth, 640)}px` }}>
-            <div className="vtable-head">
-              {table.getHeaderGroups().map((hg) => (
-                <div key={hg.id} className="vtable-row">
-                  {hg.headers.map((header) => {
-                    const sorted = header.column.getIsSorted();
+          {showColumnMenu && (
+            <div className="rule-card" style={{ marginBottom: 10 }}>
+              <div className="row-flex" style={{ justifyContent: "space-between" }}>
+                <strong style={{ fontSize: 12.5 }}>Toggle Visible Columns</strong>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setColumnVisibility({})}
+                >
+                  Show All
+                </button>
+              </div>
+              <div className="chip-row">
+                {table.getAllLeafColumns().map((col) => (
+                  <button
+                    key={col.id}
+                    type="button"
+                    className={`chip ${col.getIsVisible() ? "active" : ""}`}
+                    onClick={() => col.toggleVisibility()}
+                  >
+                    {outputColumnTitle(col.id)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Virtualized Data Grid */}
+          <div ref={scrollRef} className="vtable-scroll">
+            <div style={{ minWidth: `${Math.max(totalWidth, 640)}px` }}>
+              <div className="vtable-head">
+                {table.getHeaderGroups().map((hg) => (
+                  <div key={hg.id} className="vtable-row">
+                    {hg.headers.map((header) => {
+                      const sorted = header.column.getIsSorted();
+                      return (
+                        <div
+                          key={header.id}
+                          className="vtable-cell vtable-th"
+                          style={{ width: header.getSize() }}
+                          onClick={header.column.getToggleSortingHandler()}
+                          title="Click to sort; Shift-click for multi-column sort"
+                        >
+                          <span>
+                            {flexRender(header.column.columnDef.header, header.getContext())}
+                          </span>
+                          {sorted === "asc" ? (
+                            <ArrowUp size={12} />
+                          ) : sorted === "desc" ? (
+                            <ArrowDown size={12} />
+                          ) : (
+                            <ArrowUpDown size={11} className="vtable-sort-idle" />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+
+              {rows.length === 0 ? (
+                <div style={{ padding: 32, textAlign: "center" }} className="muted">
+                  No rows match the active filter on <strong>{safeSheetName}</strong>.
+                </div>
+              ) : (
+                <div
+                  style={{
+                    height: `${virtualizer.getTotalSize()}px`,
+                    position: "relative",
+                  }}
+                >
+                  {virtualizer.getVirtualItems().map((vRow) => {
+                    const row = rows[vRow.index];
+                    const cls = rowHighlightClass(row.original);
                     return (
                       <div
-                        key={header.id}
-                        className="vtable-cell vtable-th"
-                        style={{ width: header.getSize() }}
-                        onClick={header.column.getToggleSortingHandler()}
-                        title="Click to sort; Shift-click for multi-column sort"
+                        key={row.id}
+                        className={`vtable-row vtable-row-body ${cls}`}
+                        style={{
+                          height: `${vRow.size}px`,
+                          transform: `translateY(${vRow.start}px)`,
+                        }}
+                        onClick={() => setInspectedRow(row.original)}
                       >
-                        <span>
-                          {flexRender(header.column.columnDef.header, header.getContext())}
-                        </span>
-                        {sorted === "asc" && <ArrowUp size={12} />}
-                        {sorted === "desc" && <ArrowDown size={12} />}
+                        {row.getVisibleCells().map((cell) => (
+                          <div
+                            key={cell.id}
+                            className="vtable-cell"
+                            style={{ width: cell.column.getSize() }}
+                            title={formatCellValue(cell.column.id, cell.getValue())}
+                          >
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </div>
+                        ))}
                       </div>
                     );
                   })}
                 </div>
-              ))}
+              )}
             </div>
-
-            {rows.length === 0 ? (
-              <div style={{ padding: 32, textAlign: "center" }} className="muted">
-                No rows match the active filter on <strong>{safeSheetName}</strong>.
-              </div>
-            ) : (
-              <div
-                style={{
-                  height: `${virtualizer.getTotalSize()}px`,
-                  position: "relative",
-                }}
-              >
-                {virtualizer.getVirtualItems().map((vRow) => {
-                  const row = rows[vRow.index];
-                  const cls = rowHighlightClass(row.original);
-                  return (
-                    <div
-                      key={row.id}
-                      className={`vtable-row vtable-row-body ${cls}`}
-                      style={{
-                        height: `${vRow.size}px`,
-                        transform: `translateY(${vRow.start}px)`,
-                      }}
-                      onClick={() => setInspectedRow(row.original)}
-                    >
-                      {row.getVisibleCells().map((cell) => (
-                        <div
-                          key={cell.id}
-                          className="vtable-cell"
-                          style={{ width: cell.column.getSize() }}
-                          title={formatCellValue(cell.column.id, cell.getValue())}
-                        >
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </div>
-                      ))}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
           </div>
         </div>
       </div>
