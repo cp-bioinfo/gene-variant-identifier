@@ -22,7 +22,7 @@
 | CLI, GUI & legacy entry point | `src/gvi/cli.py`, `src/gvi/gui/`, `gene_variant_identifier.py`, `lib/__init__.py` (compat shim) |
 | Local-first web app & offline PWA | `web/src/engine/`, `web/src/worker/`, `web/src/components/`, `web/public/`, `web/deploy/` |
 | Characterization & unit tests | `tests/`, `tests/fixtures/`, `tests/golden/`, `web/src/engine/__tests__/` |
-| User & contributor docs | `README.md`, `docs/`, `examples/`, `CHANGELOG.md`, `web/docs/` |
+| User & contributor docs | `README.md`, `docs/`, `CHANGELOG.md`, `web/docs/` |
 | Roadmaps & epic tickets | `planning/modernization-epic/`, `planning/gui-first-epic/`, `planning/web-app-epic/` |
 | Environment, packaging & CI | `pyproject.toml`, `uv.lock`, `Makefile`, `Dockerfile`, `packaging/`, `.github/workflows/ci.yml` |
 

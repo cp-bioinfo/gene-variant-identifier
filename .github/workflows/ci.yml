@@ -22,9 +22,9 @@ jobs:
       - name: Install lint group
         run: uv sync --frozen --only-group lint
       - name: Ruff lint
-        run: uv run --no-sync ruff check src tests examples
+        run: uv run --no-sync ruff check src tests
       - name: Ruff format check
-        run: uv run --no-sync ruff format --check src tests examples
+        run: uv run --no-sync ruff format --check src tests
       - name: Mypy type check
         run: uv run --no-sync mypy
 

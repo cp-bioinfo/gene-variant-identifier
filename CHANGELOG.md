@@ -8,7 +8,7 @@ All notable changes to Gene Variant Identifier are recorded here.
 - **Provenance-Preserving VCF/BCF Exporter (`GVI-021`):** Added `gvi.exporters.VcfExporter` (`--format vcf|vcf.gz|bcf`) carrying forward full upstream VCF headers, contigs, `INFO`/`FORMAT`/`FILTER` definitions, and per-sample genotypes while merging cross-pool calls and appending typed `GVI_*` `INFO` tags plus `##gene_variant_identifier=<...>` provenance metadata.
 - **Safe `expr:` Rules & Opt-In Accessor (`GVI-022`):** Added AST-whitelisted pandas query `expr:` rules to `BooleanFilterTree` and an opt-in `df.gvi_filter` DataFrame accessor (`gvi.filters.accessor`).
 - **Decoupled GUI App (`GVI-020`):** Added toolkit-independent `gvi.gui.controller` and optional `PySide6` desktop window (`gvi-gui`, behind the `gui` extra) with live YAML validation, background `QThread` progress/cancellation, and interactive summary table.
-- **Distribution & Seq-Tools Comparison (`GVI-023`):** Added multi-stage `Dockerfile`, PyPI package metadata, Bioconda recipe draft (`packaging/bioconda/meta.yaml`), and a verified streaming reference comparing GVI against standard `bcftools`/`SnpSift`/`awk` pipelines (`docs/seq-tools-comparison.md`, `examples/seq_tools_comparison.py`).
+- **Distribution (`GVI-023`):** Added multi-stage `Dockerfile`, PyPI package metadata, and Bioconda recipe draft (`packaging/bioconda/meta.yaml`).
 
 ### Phase 1 — Core Modernization & Architecture
 - **Packaging & CI (`GVI-010`):** Migrated to `src/gvi/` package layout with PEP 621 `pyproject.toml`, `uv.lock`, `ruff`, `mypy`, `pytest` + branch coverage, built-wheel verification, and GitHub Actions CI across Python 3.12–3.14. Preserved `lib/__init__.py` compatibility shim and root `gene_variant_identifier.py`.

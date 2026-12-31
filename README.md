@@ -219,7 +219,6 @@ GVI is designed to drop cleanly into standard sequencing workflows alongside `bc
 - [Web App & Deployment Guide](web/README.md) — local dev, offline macOS PWA, Playwright E2E, and edge WAF/rate-limiting configs.
 - [Filter YAML Reference](docs/filters.md) — boolean operators, AST-validated `expr:` rules, opt-in `df.gvi_filter` accessor, and attrition audits.
 - [Extending Importers & Exporters](docs/extending.md) — `VariantImporter` and `ResultExporter` protocols, plugin entry points, and VCF provenance.
-- [Standard Seq-Tools Comparison](docs/seq-tools-comparison.md) — mapping GVI onto `bcftools` / `SnpSift` / `awk` and practical tradeoffs.
 - [Web Performance & WASM Upgrade Seam](web/docs/performance-and-wasm.md) — 50k-variant benchmarks and >250k cohort scaling plan.
 - [Changelog](CHANGELOG.md) — release history and notable changes.
 
