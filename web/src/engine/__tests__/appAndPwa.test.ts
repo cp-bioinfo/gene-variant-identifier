@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { gzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
+import { extractLocalBridgeToken } from "../../bridge/localBridge.ts";
 import { buildSnpEffDemo, buildVcfDemo } from "../../data/demoDatasets.ts";
 import { analyseVariants } from "../analysis.ts";
 import { bgzfEncode } from "../bgzf.ts";
@@ -321,5 +322,19 @@ describe("Demo datasets, YAML/Flagged-Genes round-trips, and PWA security config
     expect(cols[10]).toBe("1/1:.");
     // GVI_POOL sanitized against ';' and '=' injection
     expect(cols[7]).not.toContain(";evil=1");
+  });
+
+  it("activates local gvi-serve bridge strictly on loopback hosts with a valid session token", () => {
+    const validToken = "a".repeat(32);
+    expect(extractLocalBridgeToken("127.0.0.1", `#token=${validToken}`)).toBe(validToken);
+    expect(extractLocalBridgeToken("localhost", `#token=${validToken}`)).toBe(validToken);
+
+    // Must remain dormant on every non-loopback origin or short/missing token
+    expect(extractLocalBridgeToken("example.org", `#token=${validToken}`)).toBeNull();
+    expect(extractLocalBridgeToken("cp-bioinfo.github.io", `#token=${validToken}`)).toBeNull();
+    expect(extractLocalBridgeToken("127.0.0.1.evil.test", `#token=${validToken}`)).toBeNull();
+    expect(extractLocalBridgeToken("0.0.0.0", `#token=${validToken}`)).toBeNull();
+    expect(extractLocalBridgeToken("127.0.0.1", "#token=short")).toBeNull();
+    expect(extractLocalBridgeToken("127.0.0.1", "")).toBeNull();
   });
 });

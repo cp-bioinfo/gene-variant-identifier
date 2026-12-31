@@ -23,7 +23,10 @@ For multi-GB cohorts or binary `.bcf` files, pair with the optional Python local
 
 ## Public-Internet security & static deployment
 
-- **Zero data egress:** [public/_headers](public/_headers) sets `Content-Security-Policy: ... connect-src 'none'` on application routes (with `! Content-Security-Policy` overriding `/sw.js` to `connect-src 'self'` solely for same-origin static cache updates).
-- **Edge rate limiting & WAF:** Reference deployment guides live in [deploy/cloudflare-waf-rate-limit.md](deploy/cloudflare-waf-rate-limit.md) and [deploy/nginx-static.conf](deploy/nginx-static.conf).
+Anyone (or any lab/fork) can self-host `web/dist/` as a zero-backend static site with zero server-side genomic compute or storage:
+
+- **GitHub Pages (manual trigger):** Run the included [.github/workflows/deploy-web.yml](../.github/workflows/deploy-web.yml) workflow via **Actions → Deploy Static Web App (Manual)** (configurable `base_path` for project sites or custom domains).
+- **Cloudflare Pages / Nginx:** Reference edge WAF and rate-limiting configs live in [deploy/cloudflare-waf-rate-limit.md](deploy/cloudflare-waf-rate-limit.md) and [deploy/nginx-static.conf](deploy/nginx-static.conf).
+- **Zero data egress:** [public/_headers](public/_headers) sets `Content-Security-Policy: ... connect-src 'none'` on application routes (with `! Content-Security-Policy` overriding `/sw.js` to `connect-src 'self'` solely for same-origin static cache updates). The optional `gvi-serve` localhost bridge stays completely dormant on non-loopback hosts.
 - **Untrusted-input guardrails:** 4 KiB chunked zip-bomb caps (`safeGunzip` and `assertSafeZipArchive`), structural ReDoS rejection (`compileSafeRegex`), YAML alias-expansion caps (`assertSafeYamlText`), `Map`/`Object.hasOwn` prototype guards, formula-injection neutralization, and RFC 1952/SAMv1 BGZF `.vcf.gz` export (`bgzf.ts`).
 - **Performance & WASM seam:** See [docs/performance-and-wasm.md](docs/performance-and-wasm.md).

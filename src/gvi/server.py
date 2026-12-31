@@ -11,16 +11,19 @@ from __future__ import annotations
 import hmac
 import html as html_lib
 import json
+import math
 import mimetypes
 import secrets
 import sys
+import time
 import webbrowser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Annotated, Any
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
+import pandas as pd
 import typer
 
 from gvi import GeneVariantIdentifier, __version__
@@ -28,6 +31,52 @@ from gvi import columns as c
 from gvi.filters import BooleanFilterTree, FilterConfigError
 
 _MAX_REQUEST_BODY_BYTES = 2 * 1024 * 1024  # 2 MiB JSON control payload cap
+_DEFAULT_PREVIEW_LIMIT = 5_000
+_MAX_PREVIEW_LIMIT = 10_000
+
+
+def _json_cell(val: Any) -> str | int | float | bool | None:
+    """Convert pandas/numpy scalars into strict JSON-safe primitives."""
+    if val is None or pd.isna(val):
+        return None
+    if isinstance(val, bool):
+        return val
+    item = getattr(val, "item", None)
+    if callable(item):
+        val = item()
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, int):
+        return val
+    if isinstance(val, float):
+        return None if (math.isnan(val) or math.isinf(val)) else val
+    return str(val)
+
+
+def _serialize_preview(
+    results: dict[str, pd.DataFrame],
+    limit: int,
+) -> dict[str, Any]:
+    """Serialize analysis DataFrames into the exact UI DataTable schema (bounded by `limit`)."""
+    sheet_order = list(results.keys())
+    sheets: dict[str, Any] = {}
+    truncated_sheets: list[str] = []
+    for name, df in results.items():
+        cols = [str(col) for col in df.columns]
+        if len(df) > limit:
+            truncated_sheets.append(name)
+        sliced = df.iloc[:limit]
+        rows = [
+            {col: _json_cell(val) for col, val in zip(cols, row_vals, strict=True)}
+            for row_vals in sliced.itertuples(index=False, name=None)
+        ]
+        sheets[name] = {"columns": cols, "rows": rows}
+    return {
+        "sheetOrder": sheet_order,
+        "sheets": sheets,
+        "truncatedSheets": truncated_sheets,
+        "previewLimit": limit,
+    }
 
 
 class LocalServerError(Exception):
@@ -198,6 +247,39 @@ class _GviRequestHandler(BaseHTTPRequestHandler):
                     },
                 )
                 return
+            if parsed.path == "/api/workspaces":
+                self._validate_api_token()
+                root = self.server.workspace_root
+                subdirs = ["."]
+                for entry in sorted(root.iterdir(), key=lambda p: p.name):
+                    if entry.is_dir() and not entry.name.startswith("."):
+                        subdirs.append(entry.name)
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "workspace_root": str(root),
+                        "directories": subdirs,
+                    },
+                )
+                return
+            if parsed.path == "/api/download":
+                self._validate_api_token()
+                qs = parse_qs(parsed.query)
+                rel = (qs.get("file") or [""])[0]
+                target = resolve_confined_path(self.server.workspace_root, rel)
+                if not target.is_file():
+                    raise LocalServerError(HTTPStatus.NOT_FOUND, f"File not found: {rel}")
+                data = target.read_bytes()
+                mime, _ = mimetypes.guess_type(str(target))
+                safe_name = target.name.replace('"', "").replace("\r", "").replace("\n", "")
+                self.send_response(HTTPStatus.OK)
+                self._send_security_headers()
+                self.send_header("Content-Type", mime or "application/octet-stream")
+                self.send_header("Content-Disposition", f'attachment; filename="{safe_name}"')
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
             if parsed.path.startswith("/api/"):
                 self._validate_api_token()
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown endpoint: {parsed.path}"})
@@ -264,6 +346,7 @@ class _GviRequestHandler(BaseHTTPRequestHandler):
                 else str(body["gene_id_pattern"])
             )
 
+            t0 = time.perf_counter()
             identifier = GeneVariantIdentifier(
                 str(pool_root),
                 filters=filter_tree,
@@ -276,16 +359,24 @@ class _GviRequestHandler(BaseHTTPRequestHandler):
                 hom_value=hom_value,
             )
             outfile = identifier.apply()
-            sheet_counts = {name: len(df) for name, df in (identifier.last_results or {}).items()}
-            self._send_json(
-                HTTPStatus.OK,
-                {
-                    "output_file": outfile,
-                    "pools": list(identifier.pool_dirs),
-                    "sheets": sheet_counts,
-                    "vcf_provenance_files": [prov.path for prov in identifier.vcf_provenance],
-                },
-            )
+            elapsed_ms = (time.perf_counter() - t0) * 1000.0
+            results = identifier.last_results or {}
+            sheet_counts = {name: len(df) for name, df in results.items()}
+            rel_out = str(Path(outfile).resolve().relative_to(self.server.workspace_root))
+            response_payload: dict[str, Any] = {
+                "output_file": outfile,
+                "output_relpath": rel_out,
+                "pools": list(identifier.pool_dirs),
+                "sheets": sheet_counts,
+                "applied_filters": [r.name for r in identifier.data_filter.rules],
+                "vcf_provenance_files": [prov.path for prov in identifier.vcf_provenance],
+                "elapsed_ms": round(elapsed_ms, 1),
+            }
+            if body.get("include_preview"):
+                raw_limit = body.get("preview_limit", _DEFAULT_PREVIEW_LIMIT)
+                limit = max(1, min(_MAX_PREVIEW_LIMIT, int(raw_limit)))
+                response_payload["preview"] = _serialize_preview(results, limit)
+            self._send_json(HTTPStatus.OK, response_payload)
         except LocalServerError as exc:
             self._send_json(exc.status, {"error": exc.message})
         except (FilterConfigError, ValueError, RuntimeError, OSError) as exc:

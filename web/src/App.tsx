@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Dna,
+  Download,
   FolderKanban,
   Laptop,
   Play,
   RotateCcw,
+  Server,
   ShieldCheck,
   SlidersHorizontal,
   Square,
@@ -12,6 +14,11 @@ import {
   Table2,
   X,
 } from "lucide-react";
+import {
+  detectLocalBridge,
+  type LocalBridgeClient,
+  type LocalBridgeHealth,
+} from "./bridge/localBridge.ts";
 import { FilterBuilder } from "./components/FilterBuilder.tsx";
 import { FlaggedGenesManager } from "./components/FlaggedGenesManager.tsx";
 import { OutputNavigator } from "./components/OutputNavigator.tsx";
@@ -77,6 +84,34 @@ export function App() {
   const [result, setResult] = useState<PipelineRunResult | null>(null);
   const [storageKind, setStorageKind] = useState<string>("checking");
   const [showMacModal, setShowMacModal] = useState(false);
+
+  // Strictly localhost-only `gvi-serve` bridge state (dormant on any public origin)
+  const [bridgeClient, setBridgeClient] = useState<LocalBridgeClient | null>(null);
+  const [bridgeHealth, setBridgeHealth] = useState<LocalBridgeHealth | null>(null);
+  const [bridgeDirs, setBridgeDirs] = useState<string[]>([]);
+  const [useLocalBridge, setUseLocalBridge] = useState(false);
+  const [bridgePoolRoot, setBridgePoolRoot] = useState(".");
+  const [bridgeFormat, setBridgeFormat] = useState<"xlsx" | "vcf.gz" | "bcf">("xlsx");
+  const [bridgeLastArtifact, setBridgeLastArtifact] = useState<{
+    relpath: string;
+    fullPath: string;
+    truncatedSheets: readonly string[];
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void detectLocalBridge().then((connected) => {
+      if (!active || !connected) return;
+      setBridgeClient(connected.client);
+      setBridgeHealth(connected.health);
+      setBridgeDirs(connected.directories);
+      setBridgePoolRoot(connected.directories[1] ?? ".");
+      setUseLocalBridge(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Restore saved workspace settings from OPFS / localStorage on mount
   useEffect(() => {
@@ -209,6 +244,51 @@ export function App() {
     } finally {
       setIsRunning(false);
       setProgress(null);
+    }
+  }
+
+  async function handleRunBridge() {
+    if (!bridgeClient) return;
+    setErrorMsg(null);
+    setIsRunning(true);
+    setProgress({ pct: 25, stage: `Running Python/pysam engine on ${bridgePoolRoot}...` });
+    try {
+      const out = await bridgeClient.analyze({
+        poolRoot: bridgePoolRoot,
+        filters: rules,
+        selectColumns,
+        flaggedGeneDetails: flaggedDetails,
+        geneIdPattern,
+        homValue,
+        format: bridgeFormat,
+      });
+      setResult(out.runResult);
+      setBridgeLastArtifact({
+        relpath: out.outputRelpath,
+        fullPath: out.outputFile,
+        truncatedSheets: out.truncatedSheets,
+      });
+      setTab("output");
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsRunning(false);
+      setProgress(null);
+    }
+  }
+
+  async function handleDownloadBridgeArtifact() {
+    if (!bridgeClient || !bridgeLastArtifact) return;
+    setIsExporting(true);
+    setErrorMsg(null);
+    try {
+      const bytes = await bridgeClient.downloadArtifact(bridgeLastArtifact.relpath);
+      const fname = bridgeLastArtifact.relpath.split(/[\\/]/).pop() ?? "gvi-output";
+      downloadBytes(bytes, fname, "application/octet-stream");
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsExporting(false);
     }
   }
 
@@ -361,6 +441,81 @@ export function App() {
       </nav>
 
       <main className="main-content">
+        {bridgeClient && bridgeHealth && (
+          <div className="card" style={{ padding: "12px 16px", borderColor: "#0284c7" }}>
+            <div className="row-flex" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+              <div className="row-flex" style={{ gap: 8 }}>
+                <Server size={16} color="#0284c7" />
+                <strong>Local Python Bridge (127.0.0.1)</strong>
+                <span className="muted" style={{ fontSize: 12 }}>
+                  v{bridgeHealth.version} • workspace: <code>{bridgeHealth.workspace_root}</code>
+                </span>
+              </div>
+              <div className="row-flex" style={{ gap: 6 }}>
+                <button
+                  className={`btn btn-sm ${!useLocalBridge ? "btn-primary" : ""}`}
+                  onClick={() => setUseLocalBridge(false)}
+                >
+                  Browser Worker
+                </button>
+                <button
+                  className={`btn btn-sm ${useLocalBridge ? "btn-primary" : ""}`}
+                  onClick={() => setUseLocalBridge(true)}
+                >
+                  Local Python / pysam (Multi-GB &amp; BCF)
+                </button>
+              </div>
+            </div>
+
+            {useLocalBridge && (
+              <div className="row-flex" style={{ marginTop: 10, flexWrap: "wrap", gap: 8 }}>
+                <label className="muted" style={{ fontSize: 12.5 }}>
+                  Experiment folder:
+                </label>
+                <select
+                  className="select"
+                  value={bridgePoolRoot}
+                  onChange={(e) => setBridgePoolRoot(e.target.value)}
+                >
+                  {bridgeDirs.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+                <label className="muted" style={{ fontSize: 12.5 }}>
+                  Export:
+                </label>
+                <select
+                  className="select"
+                  value={bridgeFormat}
+                  onChange={(e) => setBridgeFormat(e.target.value as "xlsx" | "vcf.gz" | "bcf")}
+                >
+                  <option value="xlsx">.xlsx workbook</option>
+                  <option value="vcf.gz">BGZF .vcf.gz</option>
+                  <option value="bcf">Binary .bcf</option>
+                </select>
+                <button
+                  className="btn btn-primary btn-sm"
+                  disabled={isRunning}
+                  onClick={() => void handleRunBridge()}
+                >
+                  <Play size={13} /> Run on Local Python Engine
+                </button>
+                {bridgeLastArtifact && (
+                  <button
+                    className="btn btn-sm"
+                    disabled={isExporting}
+                    onClick={() => void handleDownloadBridgeArtifact()}
+                  >
+                    <Download size={13} /> Download {bridgeLastArtifact.relpath}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {progress && (
           <div className="card" style={{ padding: "10px 14px" }}>
             <div className="row-flex" style={{ justifyContent: "space-between", marginBottom: 6 }}>

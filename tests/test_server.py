@@ -137,12 +137,26 @@ def test_localhost_bridge_runs_snpeff_and_bcf_analysis(
     assert headers.get("X-Content-Type-Options") == "nosniff"
     assert json.loads(raw)["status"] == "ok"
 
-    # SnpEff -> XLSX inside authorized workspace
+    # Workspaces discovery endpoint
+    status, _, raw = _request(
+        running_server.bound_port,
+        "GET",
+        "/api/workspaces",
+        headers={"X-GVI-Token": running_server.session_token},
+    )
+    assert status == 200
+    dirs = json.loads(raw)["directories"]
+    assert "snpeff_pools" in dirs
+    assert "vcf_pools" in dirs
+
+    # SnpEff -> XLSX inside authorized workspace with JSON preview
     body = json.dumps(
         {
             "pool_root": "snpeff_pools",
             "output": "snpeff_out.xlsx",
             "format": "xlsx",
+            "include_preview": True,
+            "preview_limit": 500,
         }
     ).encode("utf-8")
     status, _, raw = _request(
@@ -157,6 +171,31 @@ def test_localhost_bridge_runs_snpeff_and_bcf_analysis(
     assert Path(res["output_file"]).is_file()
     assert res["pools"] == ["pool_1", "pool_2", "pool_10"]
     assert res["sheets"]["Candidate: Gene"] > 0
+    assert "preview" in res
+    assert "Candidate: Gene" in res["preview"]["sheetOrder"]
+    assert (
+        len(res["preview"]["sheets"]["Candidate: Gene"]["rows"]) == res["sheets"]["Candidate: Gene"]
+    )
+
+    # Download generated artifact safely via /api/download
+    status, dl_headers, dl_bytes = _request(
+        running_server.bound_port,
+        "GET",
+        f"/api/download?file={res['output_relpath']}",
+        headers={"Authorization": f"Bearer {running_server.session_token}"},
+    )
+    assert status == 200
+    assert dl_bytes[:2] == b"PK"
+    assert "attachment" in dl_headers.get("Content-Disposition", "")
+
+    # Block path traversal on /api/download
+    status, _, _ = _request(
+        running_server.bound_port,
+        "GET",
+        "/api/download?file=../../etc/passwd",
+        headers={"Authorization": f"Bearer {running_server.session_token}"},
+    )
+    assert status == 403
 
     # VCF -> binary BCF (power-user format unsupported in pure browser)
     bcf_body = json.dumps(

@@ -4,6 +4,14 @@ import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
+function normalizeBasePath(raw: string | undefined): string {
+  if (!raw || raw === "/") return "/";
+  const trimmed = raw.replace(/^\/+|\/+$/g, "");
+  return `/${trimmed}/`;
+}
+
+const BASE_PATH = normalizeBasePath(process.env.VITE_BASE_PATH);
+
 /**
  * Inject every built hashed asset under `dist/assets/` into `dist/sw.js` so the
  * offline macOS PWA pre-caches the Web Worker and lazy ExcelJS chunks on install
@@ -23,7 +31,7 @@ function injectSwPrecacheManifest(): Plugin {
         .readdirSync(assetsDir)
         .filter((f) => !f.endsWith(".map"))
         .sort()
-        .map((f) => `/assets/${f}`);
+        .map((f) => `${BASE_PATH}assets/${f}`);
 
       const buildHash = crypto
         .createHash("sha256")
@@ -46,6 +54,7 @@ function injectSwPrecacheManifest(): Plugin {
 }
 
 export default defineConfig({
+  base: BASE_PATH,
   plugins: [react(), injectSwPrecacheManifest()],
   worker: {
     format: "es",
