@@ -47,7 +47,7 @@ Gene Variant Identifier was originally written against Python 3.6, pandas 0.23.4
 
 ### Phase 2 — UX, VCF Export & Ecosystem
 - [ ] [GVI-020: Redesign Decoupled GUI App](phase-2/GVI-020%20-%20Redesign%20Decoupled%20GUI%20App.md) — **Ready**
-- [ ] [GVI-021: Implement Provenance-Preserving VCF Exporter](phase-2/GVI-021%20-%20Implement%20Provenance-Preserving%20VCF%20Exporter.md) — **Ready**
+- [x] [GVI-021: Implement Provenance-Preserving VCF Exporter](phase-2/GVI-021%20-%20Implement%20Provenance-Preserving%20VCF%20Exporter.md) — **Done**
 - [ ] [GVI-022: Evaluate Pandas Accessor, Query-String Filters, and Standalone Extraction](phase-2/GVI-022%20-%20Evaluate%20Pandas%20Accessor%20and%20Query-String%20Filter%20Extensions.md) — **Ready**
 - [ ] [GVI-023: Distribution Packaging and Standard Seq-Tools Pipeline Comparison](phase-2/GVI-023%20-%20Distribution%20Packaging%20and%20Standard%20Seq-Tools%20Pipeline%20Comparison.md) — **Ready**
 

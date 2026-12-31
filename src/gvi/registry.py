@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import logging
+from functools import partial
 from importlib import metadata
 from typing import Any
 
-from gvi.exporters import XlsxExporter
+from gvi.exporters import VcfExporter, XlsxExporter
 from gvi.importers import SnpEffImporter, VcfImporter
 
 logger = logging.getLogger(__name__)
@@ -14,13 +15,16 @@ logger = logging.getLogger(__name__)
 IMPORTER_ENTRY_POINT_GROUP = "gvi.importers"
 EXPORTER_ENTRY_POINT_GROUP = "gvi.exporters"
 
-BUILTIN_IMPORTERS: dict[str, type[Any]] = {
+BUILTIN_IMPORTERS: dict[str, Any] = {
     "vcf": VcfImporter,
     "snpeff": SnpEffImporter,
 }
 
-BUILTIN_EXPORTERS: dict[str, type[Any]] = {
+BUILTIN_EXPORTERS: dict[str, Any] = {
     "xlsx": XlsxExporter,
+    "vcf": partial(VcfExporter, output_format="vcf"),
+    "vcf.gz": partial(VcfExporter, output_format="vcf.gz"),
+    "bcf": partial(VcfExporter, output_format="bcf"),
 }
 
 

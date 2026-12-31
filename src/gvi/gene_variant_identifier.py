@@ -183,9 +183,22 @@ class GeneVariantIdentifier:
         df = self.load_dataframes()
         pivots = self.analyse(df)
 
+        set_prov = getattr(self.exporter, "set_provenance", None)
+        if callable(set_prov):
+            from . import __version__
+
+            filter_names = [r.name for r in self.data_filter.rules]
+            set_prov(
+                self.vcf_provenance,
+                run_metadata={
+                    "version": __version__,
+                    "filters": ";".join(filter_names) if filter_names else "none",
+                },
+            )
+
         t0 = time.perf_counter()
         outfile = self.exporter.export(pivots)
-        logger.info("xlsx export took %.1f ms total", (time.perf_counter() - t0) * 1000.0)
+        logger.info("export took %.1f ms total", (time.perf_counter() - t0) * 1000.0)
         return outfile
 
     def load_dataframes(self) -> pd.DataFrame:
