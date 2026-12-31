@@ -45,8 +45,11 @@ class XlsxExporter:
         self.basename = basename
 
     def export(self, dataframes: Mapping[str, pd.DataFrame]) -> str:
-        now = datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S")
-        outfile = f"{self.basename}.{now}.xlsx"
+        if self.basename.lower().endswith(".xlsx"):
+            outfile = self.basename
+        else:
+            now = datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S")
+            outfile = f"{self.basename}.{now}.xlsx"
 
         used_names: set[str] = set()
         with pd.ExcelWriter(outfile, engine="xlsxwriter") as writer:

@@ -42,8 +42,8 @@ Gene Variant Identifier was originally written against Python 3.6, pandas 0.23.4
 - [x] [GVI-011: Upgrade Core Runtime to Python 3.12–3.14, Pandas 2.3–3.0, and NumPy 2](phase-1/GVI-011%20-%20Upgrade%20Core%20Runtime%20to%20Python%203.12-3.14,%20Pandas%202.3-3.0,%20and%20NumPy%202.md) — **Done**
 - [x] [GVI-012: Harden Declarative Filter Engine with Typed Validation and Diagnostics](phase-1/GVI-012%20-%20Harden%20Declarative%20Filter%20Engine%20with%20Typed%20Validation%20and%20Diagnostics.md) — **Done**
 - [x] [GVI-013: Define Extensible Importer and Exporter Protocols and Harden Built-ins](phase-1/GVI-013%20-%20Define%20Extensible%20Importer%20and%20Exporter%20Protocols%20and%20Harden%20Built-ins.md) — **Done**
-- [ ] [GVI-014: Build Modern CLI with Full Legacy YAML Compatibility](phase-1/GVI-014%20-%20Build%20Modern%20CLI%20with%20Full%20Legacy%20YAML%20Compatibility.md) — **Ready**
-- [ ] [GVI-015: Update Documentation, Provenance Logging, and Contributor Guides](phase-1/GVI-015%20-%20Update%20Documentation,%20Provenance%20Logging,%20and%20Contributor%20Guides.md) — **Backlog** (`blocked by` `GVI-013`, `GVI-014`)
+- [x] [GVI-014: Build Modern CLI with Full Legacy YAML Compatibility](phase-1/GVI-014%20-%20Build%20Modern%20CLI%20with%20Full%20Legacy%20YAML%20Compatibility.md) — **Done**
+- [ ] [GVI-015: Update Documentation, Provenance Logging, and Contributor Guides](phase-1/GVI-015%20-%20Update%20Documentation,%20Provenance%20Logging,%20and%20Contributor%20Guides.md) — **Ready**
 
 ### Phase 2 — UX, VCF Export & Ecosystem
 - [ ] [GVI-020: Redesign Decoupled GUI App](phase-2/GVI-020%20-%20Redesign%20Decoupled%20GUI%20App.md) — **Backlog** (`blocked by` `GVI-013`, `GVI-014`)
