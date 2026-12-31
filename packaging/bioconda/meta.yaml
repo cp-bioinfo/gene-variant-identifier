@@ -1,0 +1,61 @@
+{% set name = "gene-variant-identifier" %}
+{% set version = "0.2.0" %}
+
+package:
+  name: {{ name|lower }}
+  version: {{ version }}
+
+source:
+  url: https://pypi.org/packages/source/{{ name[0] }}/{{ name }}/{{ name | replace('-', '_') }}-{{ version }}.tar.gz
+  sha256: REPLACE_WITH_RELEASE_SHA256
+
+build:
+  number: 0
+  noarch: python
+  entry_points:
+    - gvi = gvi.cli:main
+    - gene-variant-identifier = gvi.cli:main
+    - gvi-gui = gvi.gui:main
+  script: {{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
+  run_exports:
+    - {{ pin_subpackage(name, max_pin="x.x") }}
+
+requirements:
+  host:
+    - python >=3.12
+    - hatchling >=1.25
+    - pip
+  run:
+    - python >=3.12
+    - natsort >=8.4
+    - numpy >=2.0
+    - openpyxl >=3.1
+    - pandas >=2.3
+    - pydantic >=2.10
+    - pysam >=0.24
+    - pyyaml >=6.0
+    - typer >=0.15
+    - xlsxwriter >=3.2
+
+test:
+  imports:
+    - gvi
+    - gvi.analysis
+    - gvi.filters
+    - gvi.exporters
+    - gvi.importers
+  commands:
+    - gvi --version
+    - gene-variant-identifier --help
+
+about:
+  home: https://github.com/cp-bioinfo/gene-variant-identifier
+  license: MIT
+  license_family: MIT
+  license_file: LICENSE
+  summary: Compare pools of genetic variants to separate background mutations from positional and gene-level candidates.
+  dev_url: https://github.com/cp-bioinfo/gene-variant-identifier
+
+extra:
+  recipe-maintainers:
+    - cp-bioinfo

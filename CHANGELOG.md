@@ -2,9 +2,15 @@
 
 All notable changes to Gene Variant Identifier are recorded here.
 
-## Unreleased (Phase 1 Modernization)
+## Unreleased (Phases 1 & 2 Modernization)
 
-### Modernization & Architecture
+### Phase 2 — VCF Export, Filter Extensions, GUI & Distribution
+- **Provenance-Preserving VCF/BCF Exporter (`GVI-021`):** Added `gvi.exporters.VcfExporter` (`--format vcf|vcf.gz|bcf`) carrying forward full upstream VCF headers, contigs, `INFO`/`FORMAT`/`FILTER` definitions, and per-sample genotypes while merging cross-pool calls and appending typed `GVI_*` `INFO` tags plus `##gene_variant_identifier=<...>` provenance metadata.
+- **Safe `expr:` Rules & Opt-In Accessor (`GVI-022`):** Added AST-whitelisted pandas query `expr:` rules to `BooleanFilterTree` and an opt-in `df.gvi_filter` DataFrame accessor (`gvi.filters.accessor`).
+- **Decoupled GUI App (`GVI-020`):** Added toolkit-independent `gvi.gui.controller` and optional `PySide6` desktop window (`gvi-gui`, behind the `gui` extra) with live YAML validation, background `QThread` progress/cancellation, and interactive summary table.
+- **Distribution & Seq-Tools Comparison (`GVI-023`):** Added multi-stage `Dockerfile`, PyPI package metadata, Bioconda recipe draft (`packaging/bioconda/meta.yaml`), and a verified streaming reference comparing GVI against standard `bcftools`/`SnpSift`/`awk` pipelines (`docs/seq-tools-comparison.md`, `examples/seq_tools_comparison.py`).
+
+### Phase 1 — Core Modernization & Architecture
 - **Packaging & CI (`GVI-010`):** Migrated to `src/gvi/` package layout with PEP 621 `pyproject.toml`, `uv.lock`, `ruff`, `mypy`, `pytest` + branch coverage, built-wheel verification, and GitHub Actions CI across Python 3.12–3.14. Preserved `lib/__init__.py` compatibility shim and root `gene_variant_identifier.py`.
 - **Golden Baseline (`GVI-002`):** Added synthetic multi-pool SnpEff TXT, SnpEff VCF (`EFF` and `ANN`), flagged-genes workbook fixtures, and deterministic golden baselines captured from the unmodified Python 3.6.15 / pandas 0.23.4 oracle.
 - **Runtime Upgrade (`GVI-011`):** Upgraded runtime support to Python 3.12–3.14, pandas 2.3–3.1+, NumPy 2.x, `pysam` 0.24+, `openpyxl` 3.1+, `xlsxwriter` 3.2+, `PyYAML` 6.x, and `natsort` 8.x. Removed unmaintained `contexttimer` and unused legacy dependencies; replaced `print(...)` with stdlib `logging`.

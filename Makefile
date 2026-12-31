@@ -1,4 +1,4 @@
-.PHONY: sync lock lock-check lint-check format type-check test wheel-test check
+.PHONY: sync lock lock-check lint-check format type-check test wheel-test docker-build check
 
 sync:
 	uv sync --frozen --all-groups
@@ -32,5 +32,8 @@ wheel-test:
 	uv sync --frozen --no-default-groups --group test --no-install-project
 	uv pip install --no-deps --force-reinstall dist/*.whl
 	uv run --no-sync pytest -q -o pythonpath=
+
+docker-build:
+	docker build -t gene-variant-identifier:local .
 
 check: lock-check lint-check type-check test

@@ -8,6 +8,20 @@ version = "0.2.0.dev0"
 description = "Compare multiple pools of genetic variants to separate background mutations from positional and gene-level candidates."
 readme = "README.md"
 license = { file = "LICENSE" }
+authors = [{ name = "Chris Phillips" }]
+keywords = ["bioinformatics", "genomics", "variants", "vcf", "snpeff", "pandas"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
 requires-python = ">=3.12"
 dependencies = [
     "natsort>=8.4",
@@ -20,6 +34,11 @@ dependencies = [
     "typer>=0.15",
     "xlsxwriter>=3.2",
 ]
+
+[project.urls]
+Homepage = "https://github.com/cp-bioinfo/gene-variant-identifier"
+Repository = "https://github.com/cp-bioinfo/gene-variant-identifier"
+Issues = "https://github.com/cp-bioinfo/gene-variant-identifier/issues"
 
 [project.scripts]
 gene-variant-identifier = "gvi.cli:main"
