@@ -7,15 +7,18 @@
 </p>
 
 <p align="center">
+  <a href="https://cp-bioinfo.github.io/gene-variant-identifier/"><img alt="Try Web App (100% Offline)" src="https://img.shields.io/badge/web%20app-Launch%20Offline%20App-2563eb?style=flat-square" /></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-0f172a?style=flat-square&logo=python&logoColor=38bdf8" />
   <img alt="Inputs: VCF, BGZF, SnpEff" src="https://img.shields.io/badge/inputs-VCF%20|%20BGZF%20|%20SnpEff-0f172a?style=flat-square&color=16a34a" />
   <img alt="Outputs: XLSX, BGZF VCF, BCF" src="https://img.shields.io/badge/outputs-XLSX%20|%20VCF.GZ%20|%20BCF-0f172a?style=flat-square&color=0284c7" />
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-0f172a?style=flat-square" />
 </p>
 
+> **Browser & offline macOS app:** Open **[cp-bioinfo.github.io/gene-variant-identifier](https://cp-bioinfo.github.io/gene-variant-identifier/)** to run GVI directly in your browser (works 100% offline, nothing is ever uploaded, no trackers or telemetry).
+
 **Gene Variant Identifier (`gvi`)** is a CLI tool and Python library for comparing genetic variants across multiple experimental pools (from SnpEff-annotated VCF/BGZF/BCF or SnpEff TXT files). It subtracts shared background polymorphisms, highlights sibling positional hits and across-pool candidate genes, joins curated genes-of-interest lists, and exports formatted `.xlsx` workbooks or provenance-preserving, `tabix`-indexable `.vcf.gz`/`.bcf` files.
 
-Use `gvi` directly from the command line, import it into Python / Jupyter / Snakemake workflows, or hand wet-lab collaborators the optional zero-upload browser and offline macOS app.
+Use `gvi` directly from the command line, import it into Python / Jupyter / Snakemake workflows, or share the [zero-upload browser and offline macOS app](https://cp-bioinfo.github.io/gene-variant-identifier/) with wet-lab collaborators.
 
 <p align="center">
   <img alt="Animated terminal demonstration of gvi exporting SnpEff pools to Excel and VCF pools to provenance-preserving BGZF VCF.GZ" src="docs/assets/cli-demo.gif" width="840" />

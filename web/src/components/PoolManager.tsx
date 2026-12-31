@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { FolderOpen, Play, Trash2, Upload } from "lucide-react";
+import { FileText, FolderOpen, Play, Trash2, Upload } from "lucide-react";
 import { natsortCompare } from "../engine/columns.ts";
 import type { FlaggedGeneList } from "../engine/flaggedGenes.ts";
 import { DEFAULT_LIMITS } from "../engine/limits.ts";
@@ -19,6 +19,7 @@ interface Props {
   onRemoveFile: (pool: string, filename: string) => void;
   onRenamePool: (oldPool: string, newPool: string) => void;
   onClearFiles: () => void;
+  onPreviewFile: (file: InputPoolFile) => void;
   onLoadDemo: (kind: "snpeff" | "vcf") => void;
   onRun: () => void;
   isRunning: boolean;
@@ -97,6 +98,7 @@ export function PoolManager({
   onRemoveFile,
   onRenamePool,
   onClearFiles,
+  onPreviewFile,
   onLoadDemo,
   onRun,
   isRunning,
@@ -298,8 +300,8 @@ export function PoolManager({
               {files.length} file{files.length === 1 ? "" : "s"},{" "}
               {(totalBytes / 1024).toFixed(1)} KiB)
               <InfoTip label="About managing pools" title="Managing loaded pools" align="left">
-                Each box represents one pool in your comparison. Click any pool name to rename it, or
-                click the trash icon to remove an individual sample file before running.
+                Each box represents one pool in your comparison. Click any filename to quick-view,
+                page through, and search its raw contents; edit any pool box to rename it.
               </InfoTip>
             </h2>
           </div>
@@ -347,10 +349,18 @@ export function PoolManager({
                           border: "1px solid var(--border)",
                         }}
                       >
-                        <span style={{ fontSize: 12.5 }}>
-                          {f.filename}{" "}
-                          <span className="muted">({(f.data.byteLength / 1024).toFixed(1)} KiB)</span>
-                        </span>
+                        <button
+                          type="button"
+                          className="file-link-btn"
+                          onClick={() => onPreviewFile(f)}
+                          title={`Quick-view ${f.pool}/${f.filename}`}
+                        >
+                          <FileText size={13} color="#2563eb" style={{ flexShrink: 0 }} />
+                          <span className="file-link-name">{f.filename}</span>
+                          <span className="muted">
+                            ({(f.data.byteLength / 1024).toFixed(1)} KiB)
+                          </span>
+                        </button>
                         <button
                           className="btn btn-sm"
                           onClick={() => onRemoveFile(f.pool, f.filename)}

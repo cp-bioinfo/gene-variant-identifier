@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Download,
   ExternalLink,
@@ -23,6 +23,7 @@ import {
 } from "./bridge/localBridge.ts";
 import { monitorServiceWorkerUpdates } from "./utils/swUpdater.ts";
 import { FilterBuilder } from "./components/FilterBuilder.tsx";
+import { FileQuickViewModal } from "./components/FileQuickViewModal.tsx";
 import { FlaggedGenesManager } from "./components/FlaggedGenesManager.tsx";
 import {
   GuidedTourModal,
@@ -35,6 +36,7 @@ import { OutputNavigator } from "./components/OutputNavigator.tsx";
 import { PoolManager } from "./components/PoolManager.tsx";
 import { buildSnpEffDemo, buildVcfDemo } from "./data/demoDatasets.ts";
 import { COL, DEFAULT_GENE_ID_PATTERN, DEFAULT_HOM_VALUE } from "./engine/columns.ts";
+import type { FilePreviewQuery } from "./engine/filePreview.ts";
 import type { RuleSpec } from "./engine/filterTree.ts";
 import type { FlaggedGeneList } from "./engine/flaggedGenes.ts";
 import type { InputPoolFile, LegacyYamlConfig, PipelineRunResult } from "./engine/pipeline.ts";
@@ -95,6 +97,10 @@ export function App() {
   const [storageKind, setStorageKind] = useState<string>("checking");
   const [showMacModal, setShowMacModal] = useState(false);
   const [showTour, setShowTour] = useState<boolean>(() => !hasSeenTour());
+  const [previewTarget, setPreviewTarget] = useState<{
+    file: InputPoolFile;
+    initialSearch?: string;
+  } | null>(null);
   const [pendingUpdate, setPendingUpdate] = useState<(() => void) | null>(null);
   const [dismissedUpdate, setDismissedUpdate] = useState(false);
 
@@ -233,6 +239,21 @@ export function App() {
     markTourSeen();
     setShowTour(false);
   }
+
+  const handleOpenFilePreview = useCallback((file: InputPoolFile, initialSearch?: string) => {
+    setPreviewTarget({ file, initialSearch });
+  }, []);
+
+  const handleCloseFilePreview = useCallback(() => {
+    setPreviewTarget(null);
+    void workerRef.current?.closeFilePreview();
+  }, []);
+
+  const handleQueryFilePreview = useCallback(
+    (fileKey: string, query: FilePreviewQuery, data?: Uint8Array) =>
+      workerRef.current!.queryFilePreview(fileKey, query, data),
+    [],
+  );
 
   async function runPipelineWith(params: {
     files: readonly InputPoolFile[];
@@ -427,6 +448,7 @@ export function App() {
     setGeneIdPattern(DEFAULT_GENE_ID_PATTERN);
     setHomValue(DEFAULT_HOM_VALUE);
     setResult(null);
+    setPreviewTarget(null);
     setErrorMsg(null);
     setStorageKind("cleared");
     setTab("pools");
@@ -700,7 +722,9 @@ export function App() {
               setFiles([]);
               setIgnoredFiles([]);
               setResult(null);
+              setPreviewTarget(null);
             }}
+            onPreviewFile={handleOpenFilePreview}
             onLoadDemo={handleLoadDemo}
             onRun={() => void handleRun()}
             isRunning={isRunning}
@@ -755,12 +779,24 @@ export function App() {
         {tab === "output" && result && (
           <OutputNavigator
             result={result}
+            files={files}
+            onPreviewFile={handleOpenFilePreview}
             onExportXlsx={() => void handleExportXlsx()}
             onExportVcf={(gz) => void handleExportVcf(gz)}
             isExporting={isExporting}
           />
         )}
       </main>
+
+      {previewTarget && (
+        <FileQuickViewModal
+          key={`${previewTarget.file.pool}\0${previewTarget.file.filename}\0${previewTarget.initialSearch ?? ""}`}
+          file={previewTarget.file}
+          initialSearch={previewTarget.initialSearch}
+          onQuery={handleQueryFilePreview}
+          onClose={handleCloseFilePreview}
+        />
+      )}
 
       {showTour && (
         <GuidedTourModal onClose={handleCloseTour} onTrySampleData={handleTrySampleData} />

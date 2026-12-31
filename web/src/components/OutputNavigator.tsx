@@ -10,15 +10,18 @@ import {
   type VisibilityState,
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDown, ArrowUp, Columns3, Download, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Columns3, Download, FileText, Search, X } from "lucide-react";
 import { COL, COLUMNS, outputColumnTitle, type VariantRow } from "../engine/columns.ts";
 import { exportRowsToCsv } from "../engine/csvExporter.ts";
-import type { PipelineRunResult } from "../engine/pipeline.ts";
+import type { InputPoolFile, PipelineRunResult } from "../engine/pipeline.ts";
+import { extractSampleName } from "../engine/snpeffParser.ts";
 import { downloadText } from "../utils/download.ts";
 import { InfoTip } from "./InfoTip.tsx";
 
 interface Props {
   result: PipelineRunResult;
+  files: readonly InputPoolFile[];
+  onPreviewFile: (file: InputPoolFile, initialSearch?: string) => void;
   onExportXlsx: () => void;
   onExportVcf: (gzip: boolean) => void;
   isExporting: boolean;
@@ -68,7 +71,14 @@ function estimateColumnWidth(colKey: string): number {
   return 135;
 }
 
-export function OutputNavigator({ result, onExportXlsx, onExportVcf, isExporting }: Props) {
+export function OutputNavigator({
+  result,
+  files,
+  onPreviewFile,
+  onExportXlsx,
+  onExportVcf,
+  isExporting,
+}: Props) {
   const { analysis, vcfProvenance } = result;
   const [activeSheet, setActiveSheet] = useState<string>(analysis.sheetOrder[0] ?? "");
   const [globalFilter, setGlobalFilter] = useState("");
@@ -167,6 +177,54 @@ export function OutputNavigator({ result, onExportXlsx, onExportVcf, isExporting
   const geneRows = analysis.sheets[COLUMNS[COL.cand_gene].title]?.rows ?? [];
   const uniqueCandGenes = new Set(geneRows.map((r) => String(r[COL.gene_id] ?? ""))).size;
   const flaggedCount = analysis.sheets[COLUMNS[COL.flagged_gene].title]?.rows.length ?? 0;
+
+  const filesByKey = useMemo(() => {
+    const map = new Map<string, InputPoolFile>();
+    for (const f of files) map.set(`${f.pool}\0${f.filename}`, f);
+    return map;
+  }, [files]);
+
+  const inspectedSourceFiles = useMemo<InputPoolFile[]>(() => {
+    if (!inspectedRow || files.length === 0) return [];
+    const poolName =
+      typeof inspectedRow[COL.pool] === "string" && inspectedRow[COL.pool]
+        ? String(inspectedRow[COL.pool])
+        : result.poolDirs.includes(safeSheetName)
+          ? safeSheetName
+          : null;
+
+    const sampleNames = new Set<string>();
+    if (typeof inspectedRow[COL.sample] === "string" && inspectedRow[COL.sample]) {
+      sampleNames.add(String(inspectedRow[COL.sample]));
+    } else if (poolName) {
+      // On pool pivot sheets, sample columns carry numeric counts > 0
+      const knownCols = new Set<string>(Object.values(COL));
+      for (const colKey of activeTable.columns) {
+        if (!knownCols.has(colKey) && Number(inspectedRow[colKey] ?? 0) > 0) {
+          sampleNames.add(colKey);
+        }
+      }
+    }
+
+    const matched: InputPoolFile[] = [];
+    const seen = new Set<string>();
+    for (const f of files) {
+      if (poolName && f.pool !== poolName) continue;
+      const key = `${f.pool}\0${f.filename}`;
+      if (seen.has(key)) continue;
+      const baseSample = extractSampleName(f.filename);
+      const vcfProv = vcfProvenance.find((p) => p.pool === f.pool && p.filename === f.filename);
+      const matchesSample =
+        sampleNames.size === 0 ||
+        sampleNames.has(baseSample) ||
+        (vcfProv ? vcfProv.samples.some((s) => sampleNames.has(s)) : false);
+      if (matchesSample) {
+        seen.add(key);
+        matched.push(f);
+      }
+    }
+    return matched;
+  }, [inspectedRow, files, safeSheetName, result.poolDirs, activeTable.columns, vcfProvenance]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -472,6 +530,51 @@ export function OutputNavigator({ result, onExportXlsx, onExportVcf, isExporting
               </button>
             </div>
 
+            {inspectedSourceFiles.length > 0 && (
+              <div className="rule-card">
+                <strong style={{ fontSize: 12.5 }}>
+                  Source File{inspectedSourceFiles.length === 1 ? "" : "s"} (click to quick-view)
+                </strong>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {inspectedSourceFiles.map((f) => {
+                    const posStr =
+                      inspectedRow[COL.pos] !== undefined && inspectedRow[COL.pos] !== null
+                        ? String(inspectedRow[COL.pos])
+                        : "";
+                    return (
+                      <div
+                        key={`${f.pool}/${f.filename}`}
+                        className="row-flex"
+                        style={{ justifyContent: "space-between", gap: 6 }}
+                      >
+                        <button
+                          type="button"
+                          className="file-link-btn"
+                          onClick={() => onPreviewFile(f)}
+                          title={`Quick-view ${f.pool}/${f.filename}`}
+                        >
+                          <FileText size={13} color="#2563eb" style={{ flexShrink: 0 }} />
+                          <span className="file-link-name">
+                            {f.pool}/{f.filename}
+                          </span>
+                        </button>
+                        {posStr && (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => onPreviewFile(f, posStr)}
+                            title={`Open ${f.filename} filtered to position ${posStr}`}
+                          >
+                            <Search size={11} /> Locate {posStr}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <table className="kv-table">
               <tbody>
                 {activeTable.columns.map((colKey) => (
@@ -487,13 +590,35 @@ export function OutputNavigator({ result, onExportXlsx, onExportVcf, isExporting
 
             {vcfProvenance.length > 0 && (
               <div className="rule-card">
-                <strong style={{ fontSize: 12.5 }}>Captured VCF Provenance ({vcfProvenance.length} source file(s))</strong>
-                {vcfProvenance.map((p) => (
-                  <div key={`${p.pool}/${p.filename}`} style={{ fontSize: 12 }} className="muted">
-                    <strong>{p.pool}/{p.filename}</strong> — samples: {p.samples.join(", ")} • INFO:{" "}
-                    {p.infoIds.join(", ")}
-                  </div>
-                ))}
+                <strong style={{ fontSize: 12.5 }}>
+                  Captured VCF Provenance ({vcfProvenance.length} source file(s))
+                </strong>
+                {vcfProvenance.map((p) => {
+                  const matchedFile = filesByKey.get(`${p.pool}\0${p.filename}`);
+                  return (
+                    <div key={`${p.pool}/${p.filename}`} style={{ fontSize: 12 }} className="muted">
+                      {matchedFile ? (
+                        <button
+                          type="button"
+                          className="file-link-btn"
+                          style={{ fontSize: 12, fontWeight: 600 }}
+                          onClick={() => onPreviewFile(matchedFile)}
+                          title={`Quick-view ${p.pool}/${p.filename}`}
+                        >
+                          <FileText size={12} color="#2563eb" style={{ flexShrink: 0 }} />
+                          <span className="file-link-name">
+                            {p.pool}/{p.filename}
+                          </span>
+                        </button>
+                      ) : (
+                        <strong>
+                          {p.pool}/{p.filename}
+                        </strong>
+                      )}{" "}
+                      — samples: {p.samples.join(", ")} • INFO: {p.infoIds.join(", ")}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

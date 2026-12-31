@@ -71,6 +71,21 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
     await expect(page.getByText("sample_a.txt")).toBeVisible();
     await expect(page.getByText("sample_e.txt")).toBeVisible();
 
+    // Clicking any listed file opens Quick View with line filtering and paging controls
+    await page.getByRole("button", { name: /sample_a\.txt/ }).click();
+    const quickView = page.getByRole("dialog", { name: /sample_a\.txt/ });
+    await expect(quickView).toBeVisible();
+    await expect(quickView.getByText(/Showing lines 1–/)).toBeVisible();
+    await quickView.getByLabel("Filter file lines").fill("STOP_GAINED");
+    await expect(quickView.getByText(/Showing matches/)).toBeVisible();
+    await expect(quickView.locator(".quickview-mark").first()).toHaveText("STOP_GAINED");
+    await quickView.getByRole("button", { name: "Headers (#)" }).click();
+    await expect(quickView.getByText(/No lines match the current filter/)).toBeVisible();
+    await quickView.getByRole("button", { name: "Clear Filter" }).click();
+    await expect(quickView.getByText(/Showing lines 1–/)).toBeVisible();
+    await quickView.getByRole("button", { name: "Close file quick view" }).click();
+    await expect(quickView).toBeHidden();
+
     if (CAPTURE) {
       fs.mkdirSync(ASSETS_DIR, { recursive: true });
       await page.screenshot({ path: path.join(ASSETS_DIR, "screenshot-pools.png") });
@@ -96,6 +111,15 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
     await page.locator(".vtable-row-body").first().click();
     await expect(page.locator(".drawer-panel")).toBeVisible();
     await expect(page.locator(".drawer-panel")).toContainText("Sheet: Candidate: Gene");
+
+    // Clicking a source file / Locate button from the Row Inspector opens Quick View filtered to that variant
+    await page.locator(".drawer-panel").getByRole("button", { name: /Locate / }).first().click();
+    const drawerQuickView = page.getByRole("dialog", { name: /pool_1 \/ sample_/ });
+    await expect(drawerQuickView).toBeVisible();
+    await expect(drawerQuickView.locator(".quickview-mark").first()).toBeVisible();
+    await drawerQuickView.getByRole("button", { name: "Close file quick view" }).click();
+    await expect(drawerQuickView).toBeHidden();
+
     await page.getByRole("button", { name: "Close" }).click();
 
     // Test global search
@@ -181,6 +205,16 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
     expect(bytes[3] & 0x04).toBe(0x04);
     expect(bytes[12]).toBe(0x42);
     expect(bytes[13]).toBe(0x43);
+
+    // Clicking a VCF provenance file inside the Row Inspector opens Quick View
+    await page.locator(".vtable-row-body").first().click();
+    await expect(page.locator(".drawer-panel")).toBeVisible();
+    await page.locator(".drawer-panel").getByRole("button", { name: /pool_1\/eff_sample\.vcf/ }).first().click();
+    const vcfQuickView = page.getByRole("dialog", { name: /eff_sample\.vcf/ });
+    await expect(vcfQuickView).toBeVisible();
+    await vcfQuickView.getByRole("button", { name: "Headers (#)" }).click();
+    await expect(vcfQuickView).toContainText("##fileformat=VCF");
+    await vcfQuickView.getByRole("button", { name: "Close file quick view" }).click();
   });
 
   test("first-load walkthrough Try Sample Data button runs bundled demo directly", async ({
@@ -193,5 +227,45 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
     await expect(tourDialog).toBeHidden();
     await expect(page.getByText("Surviving Variants")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("button", { name: /Candidate: Gene/ })).toBeVisible();
+  });
+
+  test("file quick view supports multi-page navigation and filtered paging on larger files", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Skip" }).click();
+
+    const syntheticLines = [
+      "# Chromo\tPosition\tReference\tChange\tChange_type\tHomozygous\tQuality\tCoverage\tGene_ID\tEffect",
+      ...Array.from(
+        { length: 120 },
+        (_, i) =>
+          `chr1\t${1000 + i}\tA\tG\tSNP\tHom\t90\t30\tAT1G${String(i).padStart(5, "0")}\tNON_SYNONYMOUS_CODING`,
+      ),
+    ].join("\n");
+
+    const fileInput = page.locator('input[type="file"][accept*=".vcf"]');
+    await fileInput.setInputFiles({
+      name: "large_sample.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from(syntheticLines, "utf-8"),
+    });
+
+    await page.getByRole("button", { name: /large_sample\.txt/ }).click();
+    const qv = page.getByRole("dialog", { name: /large_sample\.txt/ });
+    await expect(qv).toBeVisible();
+    await qv.getByLabel("Lines per page").selectOption("50");
+    await expect(qv.getByText(/Showing lines 1–50 of 121/)).toBeVisible();
+
+    await qv.getByRole("button", { name: "Next page" }).click();
+    await expect(qv.getByText(/Showing lines 51–100 of 121/)).toBeVisible();
+
+    await qv.getByRole("button", { name: "Last page" }).click();
+    await expect(qv.getByText(/Showing lines 101–121 of 121/)).toBeVisible();
+    await expect(qv).toContainText("AT1G00119");
+
+    await qv.getByLabel("Filter file lines").fill("AT1G00110");
+    await expect(qv.getByText(/Showing matches 1–1 of 1/)).toBeVisible();
+    await expect(qv.locator(".quickview-lineno").first()).toHaveText("112");
   });
 });

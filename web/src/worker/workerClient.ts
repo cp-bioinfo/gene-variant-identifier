@@ -3,6 +3,7 @@
  */
 
 import type { AnalysisOutput } from "../engine/analysis.ts";
+import type { FilePreviewPage, FilePreviewQuery } from "../engine/filePreview.ts";
 import type { FlaggedGeneList } from "../engine/flaggedGenes.ts";
 import type { PipelineRequest, PipelineRunResult } from "../engine/pipeline.ts";
 import type { VcfSourceProvenance } from "../engine/vcfParser.ts";
@@ -47,6 +48,12 @@ export class AnalysisWorkerClient {
         } else if (msg.type === "export_result") {
           this.pending.delete(msg.requestId);
           entry.resolve(msg.bytes);
+        } else if (msg.type === "preview_result") {
+          this.pending.delete(msg.requestId);
+          entry.resolve(msg.page);
+        } else if (msg.type === "preview_closed") {
+          this.pending.delete(msg.requestId);
+          entry.resolve(undefined);
         } else if (msg.type === "error") {
           this.pending.delete(msg.requestId);
           entry.reject(new Error(msg.message));
@@ -128,6 +135,21 @@ export class AnalysisWorkerClient {
   exportFlaggedGenesXlsx(lists: readonly FlaggedGeneList[]): Promise<Uint8Array> {
     const requestId = this.nextId++;
     return this.send<Uint8Array>({ type: "export_flagged_xlsx", requestId, lists });
+  }
+
+  queryFilePreview(
+    fileKey: string,
+    query: FilePreviewQuery,
+    data?: Uint8Array,
+  ): Promise<FilePreviewPage> {
+    const requestId = this.nextId++;
+    return this.send<FilePreviewPage>({ type: "preview_file", requestId, fileKey, data, query });
+  }
+
+  closeFilePreview(): Promise<void> {
+    if (!this.worker) return Promise.resolve();
+    const requestId = this.nextId++;
+    return this.send<void>({ type: "close_preview", requestId });
   }
 
   cancelAll(): void {

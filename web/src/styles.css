@@ -797,3 +797,229 @@ body {
   width: 22px;
   background: var(--accent);
 }
+
+.file-link-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--text);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+
+.file-link-btn:hover,
+.file-link-btn:focus-visible {
+  color: var(--accent);
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.file-link-btn:hover .file-link-name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.quickview-modal {
+  width: min(1040px, 95vw);
+  height: min(84vh, 760px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+}
+
+.quickview-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.quickview-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.quickview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.quickview-search-wrap {
+  position: relative;
+  flex: 1 1 280px;
+  min-width: 220px;
+}
+
+.quickview-search-icon {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.quickview-search-input {
+  width: 100%;
+  padding-left: 30px;
+  padding-right: 28px;
+}
+
+.quickview-search-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.quickview-search-clear:hover {
+  color: var(--text);
+  background: var(--surface-muted);
+}
+
+.quickview-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.segmented-group {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+
+.segmented-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.segmented-btn + .segmented-btn {
+  border-left: 1px solid var(--border-strong);
+}
+
+.segmented-btn.active {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+.quickview-viewport {
+  flex: 1;
+  min-height: 160px;
+  overflow: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.quickview-empty {
+  height: 100%;
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.quickview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.quickview-lineno {
+  position: sticky;
+  left: 0;
+  width: 1%;
+  min-width: 52px;
+  padding: 2px 10px;
+  text-align: right;
+  user-select: none;
+  color: var(--text-muted);
+  background: var(--surface-muted);
+  border-right: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.quickview-text {
+  padding: 2px 12px;
+  white-space: pre;
+  color: var(--text);
+  vertical-align: top;
+}
+
+.quickview-wrap .quickview-text {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.quickview-line-header .quickview-text {
+  color: #334155;
+  background: rgba(226, 232, 240, 0.45);
+}
+
+.quickview-line-data:hover .quickview-text,
+.quickview-line-header:hover .quickview-text {
+  background: rgba(37, 99, 235, 0.08);
+}
+
+.quickview-mark {
+  background: #fef08a;
+  color: #0f172a;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.quickview-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.quickview-page-input {
+  width: 64px;
+  padding: 3px 6px;
+  text-align: center;
+  font-size: 12.5px;
+}
