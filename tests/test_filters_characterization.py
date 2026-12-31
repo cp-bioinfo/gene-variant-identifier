@@ -1,10 +1,18 @@
 """Characterization tests for BooleanFilterTree."""
 
+import ast
+import os
+import tempfile
 import unittest
+from pathlib import Path
 
 import pandas as pd
 
-from gvi.filters import BooleanFilterTree
+from gvi.filters import (
+    BooleanFilterTree,
+    FilterConfigError,
+    FilterEvaluationError,
+)
 
 
 def _sample_df():
@@ -129,14 +137,25 @@ class TestBooleanFilterTreeCharacterization(unittest.TestCase):
         self.assertTrue(filtered.empty)
 
     def test_error_conditions(self):
-        with self.assertRaisesRegex(Exception, "Only include and exclude"):
+        with self.assertRaisesRegex(FilterConfigError, "bad_top"):
             BooleanFilterTree([{"name": "bad_top", "filter": {"column": "cov", "gt": 1}}])
 
-        with self.assertRaisesRegex(Exception, "Unknown rule"):
+        with self.assertRaisesRegex(FilterConfigError, "Only include and exclude"):
+            BooleanFilterTree([{"name": "missing_mode"}])
+
+        with self.assertRaisesRegex(FilterConfigError, "bad_op"):
             BooleanFilterTree([{"name": "bad_op", "include": {"column": "cov", "approx": 1}}])
 
+        with self.assertRaisesRegex(FilterConfigError, "Invalid regex"):
+            BooleanFilterTree(
+                [{"name": "bad_regex", "include": {"column": "gene_id", "matches": "[unclosed"}}]
+            )
+
+        with self.assertRaisesRegex(FilterConfigError, "at least one child rule"):
+            BooleanFilterTree([{"name": "empty_or", "include": {"or": []}}])
+
         tree = BooleanFilterTree([{"name": "missing_col", "include": {"column": "nope", "eq": 1}}])
-        with self.assertRaises(Exception) as ctx:
+        with self.assertRaises(FilterEvaluationError) as ctx:
             tree.apply(_sample_df())
         self.assertIn("missing_col", str(ctx.exception))
 
@@ -199,6 +218,88 @@ class TestBooleanFilterTreeCharacterization(unittest.TestCase):
             ]
         )
         self.assertEqual(list(tree_double_neg.apply(_sample_df())["cov"]), [20])
+
+    def test_apply_with_audit_and_missing_values(self):
+        """GVI-012: Per-rule audit counts and safe NA handling without astype crashes."""
+        df = pd.DataFrame(
+            {
+                "qual": [10.0, None, 50.0, 80.0],
+                "effect": ["SYNONYMOUS_CODING", None, "STOP_GAINED", "NON_SYNONYMOUS_CODING"],
+                "gene_id": pd.Categorical(["AT1G00001", "AT1G00002", "AT2G00003", "AT3G00004"]),
+            }
+        )
+        tree = BooleanFilterTree(
+            [
+                {"name": "min_qual", "include": {"column": "qual", "ge": 30.0}},
+                {"name": "drop_syn", "exclude": {"column": "effect", "startswith": "SYN"}},
+            ]
+        )
+        result = tree.apply_with_audit(df)
+        self.assertEqual(result.input_rows, 4)
+        self.assertEqual(result.output_rows, 2)
+        self.assertEqual(list(result.dataframe["gene_id"]), ["AT2G00003", "AT3G00004"])
+        self.assertEqual(len(result.audits), 2)
+        self.assertEqual(
+            (
+                result.audits[0].name,
+                result.audits[0].before,
+                result.audits[0].after,
+                result.audits[0].dropped,
+            ),
+            ("min_qual", 4, 2, 2),
+        )
+        self.assertEqual(
+            (
+                result.audits[1].name,
+                result.audits[1].before,
+                result.audits[1].after,
+                result.audits[1].dropped,
+            ),
+            ("drop_syn", 2, 2, 0),
+        )
+
+        # String exclude on missing value keeps the NA row rather than crashing on <NA> mask
+        na_str_tree = BooleanFilterTree(
+            [{"name": "drop_syn", "exclude": {"column": "effect", "startswith": "SYN"}}]
+        )
+        out_na = na_str_tree.apply(df)
+        self.assertEqual(len(out_na), 3)
+
+    def test_from_yaml_supports_list_and_legacy_mapping(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            list_yaml = os.path.join(tmp, "filters_only.yaml")
+            with open(list_yaml, "w", encoding="utf-8") as fh:
+                fh.write("- name: high_cov\n  include:\n    column: cov\n    ge: 20\n")
+            tree_list = BooleanFilterTree.from_yaml(list_yaml)
+            self.assertEqual(list(tree_list.apply(_sample_df())["cov"]), [20, 40])
+
+            legacy_yaml = os.path.join(tmp, "legacy.yaml")
+            with open(legacy_yaml, "w", encoding="utf-8") as fh:
+                fh.write(
+                    "Filters:\n  - name: high_cov\n    include:\n      column: cov\n      ge: 20\n"
+                )
+            tree_legacy = BooleanFilterTree.from_yaml(legacy_yaml)
+            self.assertEqual(list(tree_legacy.apply(_sample_df())["cov"]), [20, 40])
+
+    def test_filters_package_has_no_domain_imports(self):
+        """GVI-012: Filter subpackage stays domain-free so it can be extracted cleanly."""
+        filters_dir = Path(__file__).resolve().parent.parent / "src" / "gvi" / "filters"
+        for py_file in filters_dir.rglob("*.py"):
+            tree = ast.parse(py_file.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        self.assertFalse(
+                            alias.name.startswith("gvi.")
+                            and not alias.name.startswith("gvi.filters"),
+                            msg=f"Disallowed domain import {alias.name} in {py_file}",
+                        )
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    self.assertFalse(
+                        node.module.startswith("gvi.")
+                        and not node.module.startswith("gvi.filters"),
+                        msg=f"Disallowed domain import {node.module} in {py_file}",
+                    )
 
 
 if __name__ == "__main__":

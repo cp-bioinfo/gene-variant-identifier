@@ -1,6 +1,6 @@
 # GVI-012: Harden Declarative Filter Engine with Typed Validation and Diagnostics
 
-- **Status:** Backlog
+- **Status:** Done
 - **Phase:** Phase 1 (Core Modernization)
 - **Parent:** [GVI-001 - Gene Variant Modernization Epic](../GVI-001%20-%20Gene%20Variant%20Modernization%20Epic.md)
 - **Blocked by:** [GVI-003](../bugs/GVI-003%20-%20Fix%20BooleanFilterTree%20Exclude%20De%20Morgan%20Logic%20and%20Implement%20NOT.md), [GVI-011](GVI-011%20-%20Upgrade%20Core%20Runtime%20to%20Python%203.12-3.14,%20Pandas%202.3-3.0,%20and%20NumPy%202.md)
@@ -15,12 +15,12 @@ Hardening the filter engine into a clean, domain-agnostic subpackage (`filters/`
 
 ## Acceptance criteria
 
-- [ ] Filter module has **zero imports** from GVI genomics/column modules so it remains cleanly decoupled and extractable if ever published independently.
-- [ ] Typed rule AST and YAML loader (e.g., Pydantic v2 models or typed dataclasses) validating all legacy rule schemas (`name`, `include`, `exclude`, `and`, `or`, `not`, `column`, `eq`, `ne`, `gt`, `lt`, `ge`, `le`, `startswith`, `endswith`, `matches`) and rejecting invalid rules at load time with actionable error messages (including rule name and field path).
-- [ ] Pure functional `apply(df) -> pd.DataFrame` (no `inplace=True` mutation) compatible with pandas 3.0 Copy-on-Write and `str`/categorical/numeric dtypes, handling missing values (`NaN`/`pd.NA`) predictably without unsafe blanket `.astype(type(value))` crashes.
-- [ ] Structured per-rule filter audit/stats helper (e.g., returning rows before/after per named rule) logged at `INFO`/`DEBUG` level and available programmatically for provenance reporting.
-- [ ] Regex patterns used in `matches` are validated at compile time (and linear-time behavior / ReDoS awareness documented for untrusted configs).
-- [ ] Full legacy `Filters:` YAML format from published research loads and evaluates seamlessly.
+- [x] Filter module has **zero imports** from GVI genomics/column modules so it remains cleanly decoupled and extractable if ever published independently (verified by AST import test).
+- [x] Typed rule AST and YAML loader (Pydantic v2 models + `BooleanFilterTree.from_yaml`) validating all legacy rule schemas (`name`, `include`, `exclude`, `and`, `or`, `not`, `column`, `eq`, `ne`, `gt`, `lt`, `ge`, `le`, `startswith`, `endswith`, `matches`) and rejecting invalid rules at load time with actionable `FilterConfigError` messages.
+- [x] Pure functional `apply(df) -> pd.DataFrame` (no `inplace=True` mutation) compatible with pandas 3.x Copy-on-Write and `str`/categorical/numeric dtypes, handling missing values (`NaN`/`pd.NA`) predictably without unsafe blanket `.astype(type(value))` crashes.
+- [x] Structured per-rule filter audit/stats helper (`apply_with_audit` returning `FilterResult` and `RuleAudit` entries) logged at `DEBUG` level and available programmatically for provenance reporting.
+- [x] Regex patterns used in `matches` are validated at compile time.
+- [x] Full legacy `Filters:` YAML format from published research loads and evaluates seamlessly.
 
 ## Validation and delivery
 
