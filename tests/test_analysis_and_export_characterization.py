@@ -82,15 +82,15 @@ class TestAnalysisAndExportCharacterization(unittest.TestCase):
     def test_xlsx_exporter_clean_sheet_name(self):
         self.assertEqual(
             XlsxExporter.clean_sheet_name("Candidate: [Positional] *a?b/c\\d   "),
-            "Candidate - (Positional) a b_c_d",
+            "Candidate - (Positional) a b_c_",
+        )
+        self.assertLessEqual(
+            len(XlsxExporter.clean_sheet_name("a" * 50)),
+            31,
         )
 
-    def test_xlsx_exporter_structure_and_legacy_bug_baseline_gvi_004(self):
-        """Characterizes XlsxExporter output including OBSERVED LEGACY BASELINE (GVI-004).
-
-        When fixing GVI-004, update autofilter expectation from 'A1:G2' to 'A1:G3'
-        and column_formats expectation to preserve '0%' on Gene Hit Homozygosity.
-        """
+    def test_xlsx_exporter_structure_and_gvi_004_fixes(self):
+        """GVI-004: Verifies autofilter bounds, preserved 0% format, 31-char dedup, and missing highlight columns."""
         df = pd.DataFrame(
             {
                 c.chromo: ["chr1", "chr2"],
@@ -102,12 +102,27 @@ class TestAnalysisAndExportCharacterization(unittest.TestCase):
                 c.cand_gene_hom_ratio: [1.0, 0.5],
             }
         )
+        subset_df = pd.DataFrame({c.chromo: ["chr1"], c.pos: [100]})
+        empty_df = df.iloc[0:0]
+        long_a = "very_long_pool_name_exceeding_31_chars_alpha"
+        long_b = "very_long_pool_name_exceeding_31_chars_beta"
+
         with tempfile.TemporaryDirectory() as tmp:
             exporter = XlsxExporter(os.path.join(tmp, "report"))
-            outfile = exporter.export({"Candidate: Gene": df})
+            outfile = exporter.export(
+                {
+                    "Candidate: Gene": df,
+                    long_a: subset_df,
+                    long_b: empty_df,
+                }
+            )
             snap = snapshot_workbook(outfile)
 
-        self.assertEqual(snap["sheet_names"], ["Candidate - Gene"])
+        self.assertEqual(len(snap["sheet_names"]), 3)
+        self.assertEqual(snap["sheet_names"][0], "Candidate - Gene")
+        self.assertTrue(all(len(name) <= 31 for name in snap["sheet_names"]))
+        self.assertEqual(len(set(snap["sheet_names"])), 3)
+
         sheet = snap["sheets"][0]
         self.assertEqual(
             sheet["rows"][0],
@@ -123,12 +138,15 @@ class TestAnalysisAndExportCharacterization(unittest.TestCase):
         )
         self.assertEqual(sheet["freeze_panes"], "A2")
         self.assertEqual(len(sheet["conditional_formatting"]), 3)
+        # 2 data rows occupy Excel rows 2..3, so autofilter covers A1:G3.
+        self.assertEqual(sheet["autofilter_ref"], "A1:G3")
+        # Column G ('Gene Hit Homozygosity') retains its '0%' number format.
+        self.assertEqual(sheet["column_formats"], {"G": "0%"})
 
-        # OBSERVED LEGACY BASELINE (GVI-004):
-        # 1) 2 data rows occupy Excel rows 2..3, but autofilter stops at row 2 (A1:G2).
-        self.assertEqual(sheet["autofilter_ref"], "A1:G2")
-        # 2) Trailing set_column(i, i, 15) loop clobbers the '0%' num_format on column G.
-        self.assertEqual(sheet["column_formats"], {})
+        # Subset DataFrame without highlight columns and empty DataFrame export cleanly.
+        self.assertEqual(snap["sheets"][1]["conditional_formatting"], [])
+        self.assertIsNone(snap["sheets"][2]["autofilter_ref"])
+        self.assertEqual(snap["sheets"][2]["conditional_formatting"], [])
 
 
 if __name__ == "__main__":

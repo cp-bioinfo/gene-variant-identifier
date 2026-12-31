@@ -706,8 +706,10 @@
     ],
     "sheets": [
       {
-        "autofilter_ref": "A1:R3",
-        "column_formats": {},
+        "autofilter_ref": "A1:R4",
+        "column_formats": {
+          "P": "0%"
+        },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",
@@ -820,8 +822,10 @@
         ]
       },
       {
-        "autofilter_ref": "A1:Q4",
-        "column_formats": {},
+        "autofilter_ref": "A1:Q5",
+        "column_formats": {
+          "P": "0%"
+        },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",
@@ -949,8 +953,10 @@
         ]
       },
       {
-        "autofilter_ref": "A1:R3",
-        "column_formats": {},
+        "autofilter_ref": "A1:R4",
+        "column_formats": {
+          "R": "0%"
+        },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",
@@ -1063,8 +1069,10 @@
         ]
       },
       {
-        "autofilter_ref": "A1:R4",
-        "column_formats": {},
+        "autofilter_ref": "A1:R5",
+        "column_formats": {
+          "R": "0%"
+        },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",
@@ -1197,8 +1205,10 @@
         ]
       },
       {
-        "autofilter_ref": "A1:R5",
-        "column_formats": {},
+        "autofilter_ref": "A1:R6",
+        "column_formats": {
+          "R": "0%"
+        },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",

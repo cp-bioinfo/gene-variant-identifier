@@ -907,8 +907,10 @@
     ],
     "sheets": [
       {
-        "autofilter_ref": "A1:R4",
-        "column_formats": {},
+        "autofilter_ref": "A1:R5",
+        "column_formats": {
+          "P": "0%"
+        },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",
@@ -1041,8 +1043,10 @@
         ]
       },
       {
-        "autofilter_ref": "A1:R4",
-        "column_formats": {},
+        "autofilter_ref": "A1:R5",
+        "column_formats": {
+          "P": "0%"
+        },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",
@@ -1175,8 +1179,10 @@
         ]
       },
       {
-        "autofilter_ref": "A1:Q2",
-        "column_formats": {},
+        "autofilter_ref": "A1:Q3",
+        "column_formats": {
+          "P": "0%"
+        },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",
@@ -1266,8 +1272,10 @@
         ]
       },
       {
-        "autofilter_ref": "A1:R4",
-        "column_formats": {},
+        "autofilter_ref": "A1:R5",
+        "column_formats": {
+          "R": "0%"
+        },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",
@@ -1400,8 +1408,10 @@
         ]
       },
       {
-        "autofilter_ref": "A1:R2",
-        "column_formats": {},
+        "autofilter_ref": "A1:R3",
+        "column_formats": {
+          "R": "0%"
+        },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",
@@ -1494,8 +1504,10 @@
         ]
       },
       {
-        "autofilter_ref": "A1:R6",
-        "column_formats": {},
+        "autofilter_ref": "A1:R7",
+        "column_formats": {
+          "R": "0%"
+        },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",
@@ -1668,8 +1680,10 @@
         ]
       },
       {
-        "autofilter_ref": "A1:R4",
-        "column_formats": {},
+        "autofilter_ref": "A1:R5",
+        "column_formats": {
+          "R": "0%"
+        },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",

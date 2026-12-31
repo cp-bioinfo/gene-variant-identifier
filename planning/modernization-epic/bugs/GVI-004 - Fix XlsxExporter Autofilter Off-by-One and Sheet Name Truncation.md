@@ -1,6 +1,6 @@
 # GVI-004: Fix XlsxExporter Autofilter Off-by-One and Sheet Name Truncation
 
-- **Status:** Backlog
+- **Status:** Done
 - **Phase:** Bugs (target: Phase 1)
 - **Parent:** [GVI-001 - Gene Variant Modernization Epic](../GVI-001%20-%20Gene%20Variant%20Modernization%20Epic.md)
 - **Blocked by:** [GVI-002](../phase-0/GVI-002%20-%20Capture%20Golden%20Baseline%20on%20Legacy%20Python%203.6%20Oracle.md)
@@ -17,11 +17,11 @@ Three concrete defects exist in `lib/exporters/xlsx_exporter/__init__.py`:
 
 ## Acceptance criteria
 
-- [ ] `sheet.autofilter(0, 0, af_row, af_col - 1)` covers the header plus all `af_row` data rows.
-- [ ] `clean_sheet_name` enforces Excel's 31-character limit and deterministically disambiguates colliding names within a workbook.
-- [ ] `highlight` skips columns absent from `df.columns` cleanly (and handles empty DataFrames with `af_row == 0` without emitting invalid `A2:..` ranges).
-- [ ] Column widths and per-column number formats (such as `0%` on `Gene Hit Homozygosity`) are applied together without overwriting each other.
-- [ ] Unit tests inspect generated `.xlsx` files via `openpyxl` to verify autofilter bounds, truncated/deduplicated sheet names, preserved `0%` column number format, conditional formats, and empty-sheet handling.
+- [x] `sheet.autofilter(0, 0, af_row, af_col - 1)` covers the header plus all `af_row` data rows.
+- [x] `clean_sheet_name` enforces Excel's 31-character limit and `unique_sheet_name` deterministically disambiguates colliding names within a workbook.
+- [x] `highlight` skips columns absent from `df.columns` cleanly (and handles empty DataFrames with `af_row == 0` without emitting invalid `A2:..` ranges).
+- [x] Column widths and per-column number formats (such as `0%` on `Gene Hit Homozygosity`) are applied together without overwriting each other.
+- [x] Unit tests inspect generated `.xlsx` files via `openpyxl` to verify autofilter bounds, truncated/deduplicated sheet names, preserved `0%` column number format, conditional formats, and empty-sheet handling.
 
 ## Validation and delivery
 
