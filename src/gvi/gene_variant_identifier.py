@@ -203,7 +203,7 @@ class GeneVariantIdentifier(object):
 
             if self.flagged_genes_loader and c.flagged_gene in full_df.columns:
                 dfs[c.COLUMNS[c.flagged_gene].title] = full_df[
-                    (full_df[c.flagged_gene] > 0) & (full_df[c.background] == 0)].sort_values(
+                    full_df[c.flagged_gene].astype(bool) & (full_df[c.background] == 0)].sort_values(
                     by=[c.chromo, c.pos, c.hh],
                     ascending=[1, 1, 0]).reset_index(drop=True)
 
@@ -237,27 +237,23 @@ class GeneVariantIdentifier(object):
         return GeneVariantIdentifier._add_hit_column(df, c.cand_gene, [c.gene_id], c.sample)
 
     @staticmethod
-    def add_candidate_gene_hh_ratios(df):
+    def add_candidate_gene_hh_ratios(df, hom_value=c.hom):
         if df.empty:
             return df
 
-        hh_values = list(df.dtypes[c.hh].categories)  # ['Het', 'Hom']
+        observed_values = set(df[c.hh].dropna().astype(str).unique())
 
-        if c.hom not in hh_values:
-            print(f'{c.hom} not found in {c.hh} values: {str(hh_values)}')
+        if hom_value not in observed_values:
+            print(f'{hom_value} not found in {c.hh} values: {sorted(observed_values)}')
             return df
 
-        df_hh = df.pivot_table(index=[c.gene_id], columns=[c.hh], aggfunc={c.sample: 'count'}, fill_value=0)
-
-        # percentage of total that are Homo
-        df_hh = (df_hh[(c.sample, c.hom)] / sum(df_hh[(c.sample, h)] for h in hh_values))
-
-        df_hh = df_hh.to_frame(name=c.cand_gene_hom_ratio)
+        is_hom = (df[c.hh].astype(str) == hom_value).astype(float)
+        df_hh = is_hom.groupby(df[c.gene_id]).mean().to_frame(name=c.cand_gene_hom_ratio)
 
         return df.merge(
             df_hh,
             left_on=[c.gene_id],
-            right_on=[c.gene_id],
+            right_index=True,
             how='inner'
         )
 

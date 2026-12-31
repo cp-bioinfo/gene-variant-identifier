@@ -1,6 +1,6 @@
 # GVI-007: Fix Candidate Gene HH Ratio Unobserved Category Handling
 
-- **Status:** Backlog
+- **Status:** Done
 - **Phase:** Bugs (target: Phase 1, paired with `GVI-011`)
 - **Parent:** [GVI-001 - Gene Variant Modernization Epic](../GVI-001%20-%20Gene%20Variant%20Modernization%20Epic.md)
 - **Blocked by:** [GVI-002](../phase-0/GVI-002%20-%20Capture%20Golden%20Baseline%20on%20Legacy%20Python%203.6%20Oracle.md)
@@ -15,9 +15,9 @@ In `lib/gene_variant_identifier.py`:
 
 ## Acceptance criteria
 
-- [ ] `add_candidate_gene_hh_ratios` computes the homozygous ratio safely whether `c.hh` is categorical or string dtype, whether `observed=True` or `False`, and when datasets contain only `Hom`, only `Het`, mixed values, or unused categories.
-- [ ] Flagged-gene summary filtering uses explicit boolean semantics (`full_df[c.flagged_gene].astype(bool)` or equivalent) without relying on `bool > 0` coercion.
-- [ ] Unit tests cover all-`Hom`, all-`Het`, mixed `Hom`/`Het`, unused `hh` categories, empty DataFrames, and flagged-gene filtering.
+- [x] `add_candidate_gene_hh_ratios` computes the homozygous ratio safely whether `c.hh` is categorical or string dtype, whether `observed=True` or `False`, and when datasets contain only `Hom`, only `Het`, mixed values, or unused categories.
+- [x] Flagged-gene summary filtering uses explicit boolean semantics (`full_df[c.flagged_gene].astype(bool)`) without relying on `bool > 0` coercion.
+- [x] Unit tests cover all-`Hom`, all-`Het`, mixed `Hom`/`Het`, unused `hh` categories, string `hh` dtype, empty DataFrames, and flagged-gene filtering.
 
 ## Validation and delivery
 

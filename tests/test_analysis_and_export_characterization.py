@@ -59,6 +59,25 @@ class TestAnalysisAndExportCharacterization(unittest.TestCase):
         # When 'Hom' is not present in categories, ratio column is not added.
         self.assertNotIn(c.cand_gene_hom_ratio, result.columns)
 
+    def test_hh_ratios_handles_unused_categories_and_string_dtype(self):
+        """GVI-007: Unobserved hh categories and non-categorical hh dtypes do not crash."""
+        df = _analysis_df()
+        df[c.hh] = pd.Categorical(df[c.hh], categories=["Het", "Hom", "UnusedCat"])
+        with_unused = GeneVariantIdentifier.add_candidate_gene_hh_ratios(df)
+        self.assertAlmostEqual(with_unused.loc[0, c.cand_gene_hom_ratio], 2.0 / 3.0, places=6)
+
+        df_str = _analysis_df()
+        df_str[c.hh] = df_str[c.hh].astype(str)
+        with_str = GeneVariantIdentifier.add_candidate_gene_hh_ratios(df_str)
+        self.assertAlmostEqual(with_str.loc[0, c.cand_gene_hom_ratio], 2.0 / 3.0, places=6)
+
+        # Unused 'Hom' category when all observed rows are 'Het' should not add ratio column
+        het_unused_hom = _analysis_df()
+        het_unused_hom = het_unused_hom[het_unused_hom[c.hh] == "Het"].copy()
+        het_unused_hom[c.hh] = pd.Categorical(het_unused_hom[c.hh], categories=["Het", "Hom"])
+        res = GeneVariantIdentifier.add_candidate_gene_hh_ratios(het_unused_hom)
+        self.assertNotIn(c.cand_gene_hom_ratio, res.columns)
+
     def test_xlsx_exporter_clean_sheet_name(self):
         self.assertEqual(
             XlsxExporter.clean_sheet_name("Candidate: [Positional] *a?b/c\\d   "),
