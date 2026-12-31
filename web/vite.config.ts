@@ -12,7 +12,6 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          vendor: ["react", "react-dom"],
           table: ["@tanstack/react-table", "@tanstack/react-virtual"],
           excel: ["exceljs"],
         },

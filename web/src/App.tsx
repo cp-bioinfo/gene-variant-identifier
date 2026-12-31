@@ -1,0 +1,496 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  Dna,
+  FolderKanban,
+  Laptop,
+  Play,
+  RotateCcw,
+  ShieldCheck,
+  SlidersHorizontal,
+  Square,
+  Star,
+  Table2,
+  X,
+} from "lucide-react";
+import { FilterBuilder } from "./components/FilterBuilder.tsx";
+import { FlaggedGenesManager } from "./components/FlaggedGenesManager.tsx";
+import { OutputNavigator } from "./components/OutputNavigator.tsx";
+import { PoolManager } from "./components/PoolManager.tsx";
+import { buildSnpEffDemo, buildVcfDemo } from "./data/demoDatasets.ts";
+import { COL, DEFAULT_GENE_ID_PATTERN, DEFAULT_HOM_VALUE } from "./engine/columns.ts";
+import type { RuleSpec } from "./engine/filterTree.ts";
+import type { FlaggedGeneList } from "./engine/flaggedGenes.ts";
+import type { InputPoolFile, LegacyYamlConfig, PipelineRunResult } from "./engine/pipeline.ts";
+import {
+  clearWorkspace,
+  loadWorkspace,
+  requestPersistentStorage,
+  saveWorkspace,
+} from "./storage/workspaceStorage.ts";
+import { AnalysisWorkerClient, CancelledError } from "./worker/workerClient.ts";
+import { downloadBytes } from "./utils/download.ts";
+
+type ActiveTab = "pools" | "filters" | "genes" | "output";
+
+const DEFAULT_SELECT_COLS = [
+  COL.chromo,
+  COL.pos,
+  COL.ref,
+  COL.change,
+  COL.change_type,
+  COL.hh,
+  COL.gene_id,
+  COL.gene_name,
+  COL.transcript_id,
+  COL.effect,
+  COL.effect_impact,
+];
+
+export function App() {
+  const workerRef = useRef<AnalysisWorkerClient | null>(null);
+  const isDirtyRef = useRef(false);
+  const saveTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const client = new AnalysisWorkerClient();
+    workerRef.current = client;
+    return () => {
+      client.cancelAll();
+      workerRef.current = null;
+    };
+  }, []);
+
+  const [tab, setTab] = useState<ActiveTab>("pools");
+  const [files, setFiles] = useState<InputPoolFile[]>([]);
+  const [ignoredFiles, setIgnoredFiles] = useState<string[]>([]);
+  const [rules, setRules] = useState<RuleSpec[]>([]);
+  const [selectColumns, setSelectColumns] = useState<string[]>(DEFAULT_SELECT_COLS);
+  const [flaggedLists, setFlaggedLists] = useState<FlaggedGeneList[]>([]);
+  const [flaggedDetails, setFlaggedDetails] = useState<boolean>(true);
+  const [geneIdPattern, setGeneIdPattern] = useState<string>(DEFAULT_GENE_ID_PATTERN);
+  const [homValue, setHomValue] = useState<string>(DEFAULT_HOM_VALUE);
+
+  const [isRunning, setIsRunning] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [progress, setProgress] = useState<{ pct: number; stage: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [result, setResult] = useState<PipelineRunResult | null>(null);
+  const [storageKind, setStorageKind] = useState<string>("checking");
+  const [showMacModal, setShowMacModal] = useState(false);
+
+  // Restore saved workspace settings from OPFS / localStorage on mount
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      await requestPersistentStorage();
+      const saved = await loadWorkspace();
+      if (!active) return;
+      if (saved) {
+        setRules([...saved.filterRules]);
+        setSelectColumns([...saved.selectColumns]);
+        setFlaggedLists([...saved.flaggedGeneLists]);
+        setFlaggedDetails(saved.flaggedGeneDetails);
+        setGeneIdPattern(saved.geneIdPattern);
+        setHomValue(saved.homValue);
+        setStorageKind("restored");
+      } else {
+        setStorageKind("ready");
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Auto-persist workspace config locally to OPFS only after explicit user edits
+  useEffect(() => {
+    if (storageKind === "checking" || !isDirtyRef.current) return;
+    if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null;
+      if (!isDirtyRef.current) return;
+      void saveWorkspace({
+        version: 1,
+        savedAt: new Date().toISOString(),
+        filterRules: rules,
+        selectColumns,
+        flaggedGeneLists: flaggedLists,
+        flaggedGeneDetails: flaggedDetails,
+        geneIdPattern,
+        homValue,
+      }).then((backend) => setStorageKind(backend));
+    }, 350);
+    return () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+    };
+  }, [rules, selectColumns, flaggedLists, flaggedDetails, geneIdPattern, homValue, storageKind]);
+
+  function markDirty() {
+    isDirtyRef.current = true;
+  }
+
+  function handleAddFiles(
+    poolFiles: InputPoolFile[],
+    detectedConfig: LegacyYamlConfig | null,
+    detectedFlagged: FlaggedGeneList[] | null,
+    ignored: string[],
+  ) {
+    setErrorMsg(null);
+    if (poolFiles.length > 0) {
+      setFiles((prev) => {
+        const keyOf = (f: InputPoolFile) => `${f.pool}\0${f.filename}`;
+        const map = new Map(prev.map((f) => [keyOf(f), f]));
+        for (const incoming of poolFiles) map.set(keyOf(incoming), incoming);
+        return Array.from(map.values());
+      });
+    }
+    if (detectedConfig) {
+      markDirty();
+      setRules(detectedConfig.filters);
+      if (detectedConfig.selectColumns.length > 0) {
+        setSelectColumns(detectedConfig.selectColumns);
+      }
+      if (detectedConfig.flaggedGenesDetails !== undefined) {
+        setFlaggedDetails(detectedConfig.flaggedGenesDetails);
+      }
+    }
+    if (detectedFlagged) {
+      markDirty();
+      setFlaggedLists(detectedFlagged);
+    }
+    if (ignored.length > 0) {
+      setIgnoredFiles((prev) => Array.from(new Set([...prev, ...ignored])));
+    }
+  }
+
+  function handleLoadDemo(kind: "snpeff" | "vcf") {
+    const demo = kind === "snpeff" ? buildSnpEffDemo() : buildVcfDemo();
+    markDirty();
+    setErrorMsg(null);
+    setIgnoredFiles([]);
+    setResult(null);
+    setFiles([...demo.files]);
+    setRules([...demo.filterRules]);
+    setSelectColumns([...demo.selectColumns]);
+    setFlaggedLists([...demo.flaggedGeneLists]);
+    setFlaggedDetails(demo.flaggedGeneDetails);
+    setGeneIdPattern(DEFAULT_GENE_ID_PATTERN);
+    setHomValue(DEFAULT_HOM_VALUE);
+  }
+
+  async function handleRun() {
+    if (files.length === 0 || !workerRef.current) return;
+    setErrorMsg(null);
+    setIsRunning(true);
+    setProgress({ pct: 5, stage: "Starting Web Worker..." });
+
+    try {
+      const res = await workerRef.current.run(
+        {
+          files,
+          filterRules: rules,
+          selectColumns,
+          flaggedGeneLists: flaggedLists,
+          flaggedGeneDetails: flaggedDetails,
+          geneIdPattern,
+          homValue,
+        },
+        (pct, stage) => setProgress({ pct, stage }),
+      );
+      setResult(res);
+      setTab("output");
+    } catch (err) {
+      if (!(err instanceof CancelledError)) {
+        setErrorMsg(err instanceof Error ? err.message : String(err));
+      }
+    } finally {
+      setIsRunning(false);
+      setProgress(null);
+    }
+  }
+
+  function handleCancel() {
+    workerRef.current?.cancelAll();
+    setIsRunning(false);
+    setProgress(null);
+  }
+
+  async function handleExportXlsx() {
+    if (!result || !workerRef.current) return;
+    setIsExporting(true);
+    setErrorMsg(null);
+    try {
+      const bytes = await workerRef.current.exportXlsx(result.analysis);
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+      downloadBytes(
+        bytes,
+        `gvi-report-${stamp}.xlsx`,
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
+  async function handleExportVcf(gzip: boolean) {
+    if (!result || !workerRef.current) return;
+    setIsExporting(true);
+    setErrorMsg(null);
+    try {
+      const bytes = await workerRef.current.exportVcf(
+        result.analysis,
+        result.vcfProvenance,
+        result.appliedFilterNames,
+        gzip,
+      );
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+      downloadBytes(
+        bytes,
+        `gvi-candidates-${stamp}.${gzip ? "vcf.gz" : "vcf"}`,
+        gzip ? "application/gzip" : "text/plain;charset=utf-8",
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
+  async function handleResetWorkspace() {
+    isDirtyRef.current = false;
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    await clearWorkspace();
+    setFiles([]);
+    setIgnoredFiles([]);
+    setRules([]);
+    setSelectColumns(DEFAULT_SELECT_COLS);
+    setFlaggedLists([]);
+    setFlaggedDetails(true);
+    setGeneIdPattern(DEFAULT_GENE_ID_PATTERN);
+    setHomValue(DEFAULT_HOM_VALUE);
+    setResult(null);
+    setErrorMsg(null);
+    setStorageKind("cleared");
+    setTab("pools");
+  }
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <div className="brand">
+          <Dna size={22} color="#38bdf8" />
+          <h1>Gene Variant Identifier</h1>
+          <span className="privacy-pill">
+            <ShieldCheck size={14} /> 100% Local • Zero Upload (CSP connect-src &apos;none&apos;)
+          </span>
+        </div>
+
+        <div className="topbar-actions">
+          <button className="btn btn-ghost-dark btn-sm" onClick={() => setShowMacModal(true)}>
+            <Laptop size={13} /> Install on macOS (Offline PWA)
+          </button>
+          <button
+            className="btn btn-ghost-dark btn-sm"
+            onClick={() => void handleResetWorkspace()}
+            title="Clear local OPFS workspace and loaded files"
+          >
+            <RotateCcw size={13} /> Reset
+          </button>
+        </div>
+      </header>
+
+      <nav className="nav-bar">
+        <div className="nav-tabs">
+          <button
+            className={`nav-tab ${tab === "pools" ? "active" : ""}`}
+            onClick={() => setTab("pools")}
+          >
+            <FolderKanban size={15} /> 1. Pools &amp; Files
+            <span className="badge">{files.length}</span>
+          </button>
+          <button
+            className={`nav-tab ${tab === "filters" ? "active" : ""}`}
+            onClick={() => setTab("filters")}
+          >
+            <SlidersHorizontal size={15} /> 2. Filters &amp; Columns
+            <span className="badge">{rules.length}</span>
+          </button>
+          <button
+            className={`nav-tab ${tab === "genes" ? "active" : ""}`}
+            onClick={() => setTab("genes")}
+          >
+            <Star size={15} /> 3. Genes of Interest
+            <span className="badge">{flaggedLists.length}</span>
+          </button>
+          <button
+            className={`nav-tab ${tab === "output" ? "active" : ""}`}
+            onClick={() => setTab("output")}
+            disabled={!result}
+          >
+            <Table2 size={15} /> 4. Output Navigator
+            {result && <span className="badge">{result.analysis.sheetOrder.length}</span>}
+          </button>
+        </div>
+
+        <div className="row-flex" style={{ padding: "8px 0" }}>
+          <span className="muted" style={{ fontSize: 12 }}>
+            Local storage: <code>{storageKind}</code>
+          </span>
+          {isRunning ? (
+            <button className="btn btn-danger btn-sm" onClick={handleCancel}>
+              <Square size={13} /> Cancel
+            </button>
+          ) : (
+            <button
+              className="btn btn-primary btn-sm"
+              disabled={files.length === 0}
+              onClick={() => void handleRun()}
+            >
+              <Play size={13} /> Run Analysis
+            </button>
+          )}
+        </div>
+      </nav>
+
+      <main className="main-content">
+        {progress && (
+          <div className="card" style={{ padding: "10px 14px" }}>
+            <div className="row-flex" style={{ justifyContent: "space-between", marginBottom: 6 }}>
+              <span style={{ fontWeight: 500, fontSize: 13 }}>{progress.stage}</span>
+              <span className="muted">{progress.pct}%</span>
+            </div>
+            <div className="progress-track">
+              <div className="progress-fill" style={{ width: `${progress.pct}%` }} />
+            </div>
+          </div>
+        )}
+
+        {errorMsg && (
+          <div className="alert alert-error">
+            <span>{errorMsg}</span>
+            <button className="btn btn-sm" onClick={() => setErrorMsg(null)}>
+              <X size={13} />
+            </button>
+          </div>
+        )}
+
+        {tab === "pools" && (
+          <PoolManager
+            files={files}
+            ignoredFiles={ignoredFiles}
+            onAddFiles={handleAddFiles}
+            onRemoveFile={(pool, filename) => {
+              setFiles((prev) => prev.filter((f) => !(f.pool === pool && f.filename === filename)));
+              setResult(null);
+            }}
+            onRenamePool={(oldPool, newPool) => {
+              setFiles((prev) =>
+                prev.map((f) => (f.pool === oldPool ? { ...f, pool: newPool } : f)),
+              );
+              setResult(null);
+            }}
+            onClearFiles={() => {
+              setFiles([]);
+              setIgnoredFiles([]);
+              setResult(null);
+            }}
+            onLoadDemo={handleLoadDemo}
+            onRun={() => void handleRun()}
+            isRunning={isRunning}
+          />
+        )}
+
+        {tab === "filters" && (
+          <FilterBuilder
+            rules={rules}
+            selectColumns={selectColumns}
+            homValue={homValue}
+            audits={result?.aggregatedAudits ?? []}
+            onChangeRules={(next) => {
+              markDirty();
+              setRules(next);
+            }}
+            onChangeSelectColumns={(next) => {
+              markDirty();
+              setSelectColumns(next);
+            }}
+            onChangeHomValue={(next) => {
+              markDirty();
+              setHomValue(next);
+            }}
+          />
+        )}
+
+        {tab === "genes" && (
+          <FlaggedGenesManager
+            lists={flaggedLists}
+            details={flaggedDetails}
+            geneIdPattern={geneIdPattern}
+            onChangeLists={(next) => {
+              markDirty();
+              setFlaggedLists(next);
+            }}
+            onChangeDetails={(next) => {
+              markDirty();
+              setFlaggedDetails(next);
+            }}
+            onChangeGeneIdPattern={(next) => {
+              markDirty();
+              setGeneIdPattern(next);
+            }}
+          />
+        )}
+
+        {tab === "output" && result && (
+          <OutputNavigator
+            result={result}
+            onExportXlsx={() => void handleExportXlsx()}
+            onExportVcf={(gz) => void handleExportVcf(gz)}
+            isExporting={isExporting}
+          />
+        )}
+      </main>
+
+      {showMacModal && (
+        <div className="modal-backdrop" onClick={() => setShowMacModal(false)}>
+          <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="row-flex" style={{ justifyContent: "space-between", marginBottom: 10 }}>
+              <h2 style={{ margin: 0, fontSize: 17 }}>Install on macOS (Zero Gatekeeper Friction)</h2>
+              <button className="btn btn-sm" onClick={() => setShowMacModal(false)}>
+                <X size={14} />
+              </button>
+            </div>
+            <p className="muted">
+              Gene Variant Identifier runs 100% locally in your browser with an offline Service Worker
+              and local OPFS storage — no Python install, no $99/yr Apple notarization prompts, and
+              zero genomic data leaves your Mac.
+            </p>
+            <ol style={{ paddingLeft: 20, lineHeight: 1.7 }}>
+              <li>
+                <strong>Safari (macOS 14+ Sonoma / Sequoia / Tahoe):</strong> Open the menu bar →{" "}
+                <strong>File → Add to Dock...</strong> → click <strong>Add</strong>. Launch anytime
+                from your Dock, even completely offline.
+              </li>
+              <li>
+                <strong>Chrome / Edge:</strong> Click the <strong>Install App</strong> icon in the
+                address bar to create a standalone macOS Applications shortcut.
+              </li>
+              <li>
+                <strong>Need multi-GB cohorts or `.bcf` files?</strong> Use the Python CLI via{" "}
+                <code>uvx gene-variant-identifier</code> or Docker.
+              </li>
+            </ol>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
