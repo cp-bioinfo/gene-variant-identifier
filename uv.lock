@@ -226,7 +226,7 @@ wheels = [
 
 [[package]]
 name = "gene-variant-identifier"
-version = "0.2.0.dev0"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "natsort" },

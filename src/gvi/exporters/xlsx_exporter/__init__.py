@@ -52,7 +52,11 @@ class XlsxExporter:
             outfile = f"{self.basename}.{now}.xlsx"
 
         used_names: set[str] = set()
-        with pd.ExcelWriter(outfile, engine="xlsxwriter") as writer:
+        with pd.ExcelWriter(
+            outfile,
+            engine="xlsxwriter",
+            engine_kwargs={"options": {"strings_to_formulas": False, "strings_to_urls": False}},
+        ) as writer:
             for pool_name, df in dataframes.items():
                 t0 = time.perf_counter()
                 sheet_name = self.unique_sheet_name(pool_name, used_names)

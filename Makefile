@@ -24,14 +24,14 @@ type-check:
 
 test:
 	uv sync --frozen --no-default-groups --group test
-	uv run --no-sync pytest
+	uv run --no-sync pytest -m "not gui"
 
 wheel-test:
 	rm -rf dist
 	uv build
 	uv sync --frozen --no-default-groups --group test --no-install-project
 	uv pip install --no-deps --force-reinstall dist/*.whl
-	uv run --no-sync pytest -q -o pythonpath=
+	uv run --no-sync pytest -q -o pythonpath= -m "not gui"
 
 docker-build:
 	docker build -t gene-variant-identifier:local .

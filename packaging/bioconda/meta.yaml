@@ -7,7 +7,7 @@ package:
 
 source:
   url: https://pypi.org/packages/source/{{ name[0] }}/{{ name }}/{{ name | replace('-', '_') }}-{{ version }}.tar.gz
-  sha256: REPLACE_WITH_RELEASE_SHA256
+  sha256: b839fe23cd674be7cc9c65d99e22380fa7ce6dc4510082aa72bbb354bb9f72f9
 
 build:
   number: 0
@@ -49,12 +49,12 @@ test:
     - gene-variant-identifier --help
 
 about:
-  home: https://github.com/cp-bioinfo/gene-variant-identifier
+  home: https://github.com/cp-bioinfo/gene-compare
   license: MIT
   license_family: MIT
   license_file: LICENSE
   summary: Compare pools of genetic variants to separate background mutations from positional and gene-level candidates.
-  dev_url: https://github.com/cp-bioinfo/gene-variant-identifier
+  dev_url: https://github.com/cp-bioinfo/gene-compare
 
 extra:
   recipe-maintainers:

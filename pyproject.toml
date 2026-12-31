@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "gene-variant-identifier"
-version = "0.2.0.dev0"
+version = "0.2.0"
 description = "Compare multiple pools of genetic variants to separate background mutations from positional and gene-level candidates."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -36,9 +36,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/cp-bioinfo/gene-variant-identifier"
-Repository = "https://github.com/cp-bioinfo/gene-variant-identifier"
-Issues = "https://github.com/cp-bioinfo/gene-variant-identifier/issues"
+Homepage = "https://github.com/cp-bioinfo/gene-compare"
+Repository = "https://github.com/cp-bioinfo/gene-compare"
+Issues = "https://github.com/cp-bioinfo/gene-compare/issues"
 
 [project.scripts]
 gene-variant-identifier = "gvi.cli:main"
@@ -86,6 +86,7 @@ markers = [
     "unit: fast pure unit tests with no external I/O",
     "integration: multi-module or filesystem pipeline tests",
     "oracle: characterization tests pinned against legacy Python 3.6 golden baselines",
+    "gui: optional PySide6 Qt widget tests (run with --extra gui and QT_QPA_PLATFORM=offscreen)",
 ]
 
 [tool.coverage.run]

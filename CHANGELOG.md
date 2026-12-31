@@ -2,7 +2,7 @@
 
 All notable changes to Gene Variant Identifier are recorded here.
 
-## Unreleased (Phases 1 & 2 Modernization)
+## 0.2.0 — 2026-12-30
 
 ### Phase 2 — VCF Export, Filter Extensions, GUI & Distribution
 - **Provenance-Preserving VCF/BCF Exporter (`GVI-021`):** Added `gvi.exporters.VcfExporter` (`--format vcf|vcf.gz|bcf`) carrying forward full upstream VCF headers, contigs, `INFO`/`FORMAT`/`FILTER` definitions, and per-sample genotypes while merging cross-pool calls and appending typed `GVI_*` `INFO` tags plus `##gene_variant_identifier=<...>` provenance metadata.
