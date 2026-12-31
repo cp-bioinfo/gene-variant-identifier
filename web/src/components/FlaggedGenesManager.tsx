@@ -8,6 +8,7 @@ import {
 } from "../engine/flaggedGenes.ts";
 import { DEFAULT_LIMITS } from "../engine/limits.ts";
 import { downloadBytes } from "../utils/download.ts";
+import { InfoTip } from "./InfoTip.tsx";
 
 interface Props {
   lists: readonly FlaggedGeneList[];
@@ -129,10 +130,17 @@ export function FlaggedGenesManager({
       <div className="card">
         <div className="card-header">
           <div>
-            <h2>3. Genes of Interest (Flagged Genes Manager)</h2>
+            <h2 className="heading-with-tip">
+              3. Genes of Interest (Optional)
+              <InfoTip label="About Genes of Interest" title="Highlighting known pathways" align="left">
+                Optional: add one or more lists of genes you already suspect (such as a pathway or
+                previous screen hits). Any surviving variant in those genes is tagged in blue and
+                collected on the <strong>Flagged Gene</strong> tab.
+              </InfoTip>
+            </h2>
             <div className="muted">
-              Curate multiple named gene lists (each becomes a sheet in <code>flagged_genes.xlsx</code>).
-              Matched genes are surfaced on the <strong>Flagged Gene</strong> output tab.
+              Curate named gene lists (or import an Excel/CSV/TXT file). Matched genes are surfaced
+              on the <strong>Flagged Gene</strong> output tab.
             </div>
           </div>
           <div className="row-flex">
@@ -163,8 +171,13 @@ export function FlaggedGenesManager({
 
         <div className="grid-2" style={{ marginBottom: 14 }}>
           <div className="rule-card">
-            <label className="muted" style={{ fontWeight: 600 }}>
+            <label className="muted heading-with-tip" style={{ fontWeight: 600 }}>
               Organism Gene ID Pattern
+              <InfoTip label="About gene ID pattern" title="Automatic typo check" align="left">
+                Checks pasted gene IDs against your organism&apos;s naming format so headers or
+                typos are caught right away. Pick <strong>Any Gene ID</strong> (or clear the box) to
+                accept all gene names.
+              </InfoTip>
             </label>
             <div className="chip-row">
               {GENE_ID_PRESETS.map((preset) => (
@@ -187,8 +200,12 @@ export function FlaggedGenesManager({
           </div>
 
           <div className="rule-card">
-            <label className="muted" style={{ fontWeight: 600 }}>
+            <label className="muted heading-with-tip" style={{ fontWeight: 600 }}>
               Summary &amp; Detail Columns
+              <InfoTip label="About detail columns" title="Per-list columns" align="right">
+                When checked, the results include a separate True/False column for each named list so
+                you can see exactly which pathway a gene belongs to.
+              </InfoTip>
             </label>
             <label className="row-flex" style={{ cursor: "pointer" }}>
               <input

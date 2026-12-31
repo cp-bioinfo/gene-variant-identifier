@@ -10,6 +10,7 @@ import {
   type RuleSpec,
 } from "../engine/filterTree.ts";
 import { downloadText } from "../utils/download.ts";
+import { InfoTip } from "./InfoTip.tsx";
 
 interface Props {
   rules: readonly RuleSpec[];
@@ -174,9 +175,17 @@ export function FilterBuilder({
       <div className="card">
         <div className="card-header">
           <div>
-            <h2>2. Filter Rules (Bidirectional Visual &amp; YAML)</h2>
+            <h2 className="heading-with-tip">
+              2. Filter Rules (Visual &amp; YAML)
+              <InfoTip label="About filter rules" title="How filter rules work" align="left">
+                Rules run in order from top to bottom on every sample before pools are compared.{" "}
+                <strong>INCLUDE</strong> keeps only matching variants; <strong>EXCLUDE</strong>{" "}
+                removes matching variants (for example, silent synonymous changes).
+              </InfoTip>
+            </h2>
             <div className="muted">
-              Rules run top-to-bottom on each imported sample before multi-pool analysis.
+              Trim low-quality or silent variants before comparing across pools. Use the visual
+              presets or edit YAML directly.
             </div>
           </div>
           <div className="row-flex">
@@ -423,7 +432,13 @@ export function FilterBuilder({
       {audits.length > 0 && (
         <div className="card">
           <div className="card-header">
-            <h2>Last Run Attrition Funnel</h2>
+            <h2 className="heading-with-tip">
+              Last Run Attrition Funnel
+              <InfoTip label="About the attrition funnel" title="Filter impact summary" align="left">
+                Shows how many variant rows entered each rule, how many passed, and how many were
+                removed — helpful for spotting a filter that is too strict.
+              </InfoTip>
+            </h2>
             <span className="muted">Rows retained &amp; dropped per named rule across all files</span>
           </div>
           <table className="kv-table">
@@ -454,9 +469,15 @@ export function FilterBuilder({
       <div className="card">
         <div className="card-header">
           <div>
-            <h2>Output Columns &amp; Homozygous Label</h2>
+            <h2 className="heading-with-tip">
+              Output Columns &amp; Homozygous Label
+              <InfoTip label="About output columns" title="Choosing report columns" align="left">
+                Pick which variant details appear in every pool sheet and summary tab. Pick a preset
+                on the right or toggle individual chips below.
+              </InfoTip>
+            </h2>
             <div className="muted">
-              Select which invariant variant columns carry into pool pivots and summary sheets.
+              Select which variant columns appear in your pool tables and exported reports.
             </div>
           </div>
           <div className="row-flex">
@@ -488,8 +509,12 @@ export function FilterBuilder({
         </div>
 
         <div className="row-flex">
-          <label htmlFor="homValueInput" className="muted" style={{ fontWeight: 500 }}>
+          <label htmlFor="homValueInput" className="muted heading-with-tip" style={{ fontWeight: 500 }}>
             Homozygous value in <code>hh</code> column:
+            <InfoTip label="About homozygous label" title="Homozygosity calculation" align="left">
+              The exact text your variant files use for homozygous calls (usually <code>Hom</code>).
+              Used to compute the Homozygous % on Candidate Gene hits.
+            </InfoTip>
           </label>
           <input
             id="homValueInput"

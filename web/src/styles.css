@@ -540,3 +540,260 @@ body {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+.brand-icon {
+  display: block;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.btn-link {
+  text-decoration: none;
+}
+
+.inline-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 500;
+}
+
+.inline-link:hover {
+  color: var(--accent-hover);
+}
+
+.heading-with-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.infotip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.infotip-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+
+.infotip-btn:hover,
+.infotip-btn:focus-visible {
+  color: var(--accent);
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.infotip-btn-dark {
+  color: #bbf7d0;
+}
+
+.infotip-btn-dark:hover,
+.infotip-btn-dark:focus-visible {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.infotip-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  z-index: 60;
+  width: min(300px, 82vw);
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.32);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  text-align: left;
+}
+
+.infotip-center {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.infotip-left {
+  left: 0;
+}
+
+.infotip-right {
+  right: 0;
+}
+
+.infotip-title {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.infotip-body {
+  display: block;
+  color: #e2e8f0;
+}
+
+.tour-modal {
+  width: min(620px, 95vw);
+}
+
+.tour-body {
+  min-height: 220px;
+}
+
+.tour-step-content p {
+  line-height: 1.55;
+}
+
+.tour-step-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.tour-step-heading h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tour-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--success-soft);
+  border: 1px solid #bbf7d0;
+  color: #14532d;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+.tour-sample-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  border: 1px solid #bfdbfe;
+}
+
+.tour-list {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  line-height: 1.65;
+}
+
+.legend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+}
+
+.legend-bg {
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.legend-pos {
+  background: rgba(254, 240, 138, 0.35);
+}
+
+.legend-gene {
+  background: rgba(169, 232, 148, 0.28);
+}
+
+.legend-flagged {
+  background: rgba(224, 242, 254, 0.55);
+}
+
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.swatch-bg {
+  background: #64748b;
+}
+
+.swatch-pos {
+  background: #ca8a04;
+}
+
+.swatch-gene {
+  background: #16a34a;
+}
+
+.swatch-flagged {
+  background: #0284c7;
+}
+
+.tour-footer {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tour-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tour-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: width 0.15s ease, background 0.15s ease;
+}
+
+.tour-dot.active {
+  width: 22px;
+  background: var(--accent);
+}

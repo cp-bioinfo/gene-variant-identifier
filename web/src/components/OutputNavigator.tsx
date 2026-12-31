@@ -15,6 +15,7 @@ import { COL, COLUMNS, outputColumnTitle, type VariantRow } from "../engine/colu
 import { exportRowsToCsv } from "../engine/csvExporter.ts";
 import type { PipelineRunResult } from "../engine/pipeline.ts";
 import { downloadText } from "../utils/download.ts";
+import { InfoTip } from "./InfoTip.tsx";
 
 interface Props {
   result: PipelineRunResult;
@@ -172,27 +173,56 @@ export function OutputNavigator({ result, onExportXlsx, onExportVcf, isExporting
       {/* Top KPI summary bar */}
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-label">Surviving Variants</div>
+          <div className="kpi-label heading-with-tip">
+            Surviving Variants
+            <InfoTip label="About Surviving Variants" title="Variants after filtering" align="left">
+              Total variant rows kept across all loaded sample files after your filter rules were
+              applied.
+            </InfoTip>
+          </div>
           <div className="kpi-value">{result.loadedRows.length.toLocaleString()}</div>
           <div className="muted">from {result.totalInputRows.toLocaleString()} input rows</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Background Hits</div>
+          <div className="kpi-label heading-with-tip">
+            Background Hits
+            <InfoTip label="About Background Hits" title="Gray rows — Background">
+              Exact same mutation (chromosome, position, ref, and change) found in 2 or more pools.
+              Usually parental or shared background variation to filter out.
+            </InfoTip>
+          </div>
           <div className="kpi-value">{bgCount.toLocaleString()}</div>
           <div className="muted">shared across pools</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Positional Candidates</div>
+          <div className="kpi-label heading-with-tip">
+            Positional Candidates
+            <InfoTip label="About Positional Candidates" title="Yellow rows — Positional Candidates">
+              Exact mutation shared by multiple samples inside the same pool and absent from all
+              other pools.
+            </InfoTip>
+          </div>
           <div className="kpi-value">{posCount.toLocaleString()}</div>
           <div className="muted">within-pool, non-bg</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Candidate Genes</div>
+          <div className="kpi-label heading-with-tip">
+            Candidate Genes
+            <InfoTip label="About Candidate Genes" title="Green rows — Candidate Genes">
+              Independent non-background mutations hitting the same gene across 2 or more mutant
+              pools — strong evidence that this gene drives the phenotype.
+            </InfoTip>
+          </div>
           <div className="kpi-value">{uniqueCandGenes.toLocaleString()}</div>
           <div className="muted">{geneRows.length.toLocaleString()} rows across pools</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Flagged Gene Hits</div>
+          <div className="kpi-label heading-with-tip">
+            Flagged Gene Hits
+            <InfoTip label="About Flagged Gene Hits" title="Blue tag — Genes of Interest" align="right">
+              Surviving variants that land in one of the custom gene lists you added on Tab 3.
+            </InfoTip>
+          </div>
           <div className="kpi-value">{flaggedCount.toLocaleString()}</div>
           <div className="muted">analyzed in {result.elapsedMs.toFixed(0)} ms</div>
         </div>
@@ -202,7 +232,15 @@ export function OutputNavigator({ result, onExportXlsx, onExportVcf, isExporting
       <div className="card">
         <div className="card-header">
           <div>
-            <h2>4. Interactive Output Navigator</h2>
+            <h2 className="heading-with-tip">
+              4. Interactive Output Navigator
+              <InfoTip label="How to read color-coded results" title="Row color legend" align="left">
+                <strong>Gray:</strong> Background (seen in multiple pools).{" "}
+                <strong>Yellow:</strong> Positional candidate (shared within one pool).{" "}
+                <strong>Green:</strong> Candidate gene (hit across multiple pools). Click any row to
+                view all fields in the side drawer.
+              </InfoTip>
+            </h2>
             <div className="muted">
               Click column headers to sort (Shift-click for multi-sort). Click any row to inspect full
               variant &amp; provenance details.
@@ -210,6 +248,12 @@ export function OutputNavigator({ result, onExportXlsx, onExportVcf, isExporting
           </div>
 
           <div className="row-flex">
+            <InfoTip label="About export formats" title="Export formats" align="right">
+              <strong>.xlsx</strong> saves the full multi-tab, color-coded Excel workbook.{" "}
+              <strong>.vcf / .vcf.gz</strong> preserves VCF headers for downstream pipelines
+              (enabled when VCF files were loaded). <strong>Filtered .csv</strong> exports only the
+              currently visible rows on this tab.
+            </InfoTip>
             <button className="btn btn-primary btn-sm" disabled={isExporting} onClick={onExportXlsx}>
               <Download size={13} /> Export .xlsx
             </button>

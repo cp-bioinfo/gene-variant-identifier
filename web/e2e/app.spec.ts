@@ -24,7 +24,47 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Gene Variant Identifier" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Gene Variant Identifier", exact: true }),
+    ).toBeVisible();
+
+    // First-load guided walkthrough opens automatically on initial visit
+    const tourDialog = page.getByRole("dialog", { name: "Welcome to Gene Variant Identifier" });
+    await expect(tourDialog).toBeVisible();
+    await tourDialog.getByRole("button", { name: /Next/ }).click();
+    await expect(tourDialog.getByText("Step 1: Organize & Drop Your Pools")).toBeVisible();
+    await tourDialog.getByRole("button", { name: /Next/ }).click();
+    await expect(tourDialog.getByText(/Filter Noise & Flag Genes of Interest/)).toBeVisible();
+    await tourDialog.getByRole("button", { name: /Next/ }).click();
+    await expect(tourDialog.getByText("Gray — Background")).toBeVisible();
+    await tourDialog.getByRole("button", { name: "Get Started" }).click();
+    await expect(tourDialog).toBeHidden();
+
+    // Reloading should NOT re-open the walkthrough once completed
+    await page.reload();
+    await expect(page.getByRole("dialog", { name: "Welcome to Gene Variant Identifier" })).toBeHidden();
+
+    // Verify unified brand icon, plain-language offline pill, GitHub source link, and Quick Guide button
+    await expect(page.locator("header .brand-icon")).toHaveAttribute("src", /icon\.svg$/);
+    await expect(
+      page.getByText(/Works 100% offline • Nothing ever uploaded • No trackers or telemetry/),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "GitHub" })).toHaveAttribute(
+      "href",
+      "https://github.com/cp-bioinfo/gene-variant-identifier",
+    );
+
+    // Quick Guide button re-opens the walkthrough anytime
+    await page.getByRole("button", { name: "Quick Guide" }).click();
+    await expect(page.getByRole("dialog", { name: "Welcome to Gene Variant Identifier" })).toBeVisible();
+    await page.getByRole("button", { name: "Skip" }).click();
+    await expect(page.getByRole("dialog", { name: "Welcome to Gene Variant Identifier" })).toBeHidden();
+
+    // Inline (i) info tooltip reveals plain-English help on click and closes on Escape
+    await page.getByRole("button", { name: "About variant pools" }).click();
+    await expect(page.getByRole("tooltip")).toContainText("How pools are organized");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("tooltip")).toBeHidden();
 
     // Load bundled multi-pool SnpEff demo
     await page.getByRole("button", { name: "Load SnpEff Demo" }).click();
@@ -121,6 +161,7 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
 
   test("runs VCF demo end-to-end and exports tabix-compatible BGZF .vcf.gz", async ({ page }) => {
     await page.goto("/");
+    await page.getByRole("button", { name: "Skip" }).click();
     await page.getByRole("button", { name: "Load VCF Demo" }).click();
     await expect(page.getByText("eff_sample.vcf")).toBeVisible();
 
@@ -140,5 +181,17 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
     expect(bytes[3] & 0x04).toBe(0x04);
     expect(bytes[12]).toBe(0x42);
     expect(bytes[13]).toBe(0x43);
+  });
+
+  test("first-load walkthrough Try Sample Data button runs bundled demo directly", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const tourDialog = page.getByRole("dialog", { name: "Welcome to Gene Variant Identifier" });
+    await expect(tourDialog).toBeVisible();
+    await tourDialog.getByRole("button", { name: "Try Sample Data" }).click();
+    await expect(tourDialog).toBeHidden();
+    await expect(page.getByText("Surviving Variants")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("button", { name: /Candidate: Gene/ })).toBeVisible();
   });
 });

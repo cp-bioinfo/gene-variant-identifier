@@ -4,6 +4,7 @@ import { natsortCompare } from "../engine/columns.ts";
 import type { FlaggedGeneList } from "../engine/flaggedGenes.ts";
 import { DEFAULT_LIMITS } from "../engine/limits.ts";
 import { parseLegacyConfigYaml, type InputPoolFile, type LegacyYamlConfig } from "../engine/pipeline.ts";
+import { InfoTip } from "./InfoTip.tsx";
 
 interface Props {
   files: readonly InputPoolFile[];
@@ -179,10 +180,18 @@ export function PoolManager({
       <div className="card">
         <div className="card-header">
           <div>
-            <h2>1. Load Variant Pools & Experiment Folder</h2>
+            <h2 className="heading-with-tip">
+              1. Load Variant Pools &amp; Experiment Folder
+              <InfoTip label="About variant pools" title="How pools are organized" align="left">
+                Place each mutant pool&apos;s files in its own subfolder (e.g. <code>pool_1/</code>,{" "}
+                <code>pool_2/</code>, plus an optional <code>parental/</code> control folder). Variants
+                found in multiple pools are tagged as background so unique candidates stand out.
+              </InfoTip>
+            </h2>
             <div className="muted">
-              Drop an entire experiment folder (or individual SnpEff TXT / VCF / VCF.GZ files). Legacy{" "}
-              <code>gene_variant_identifier.yaml</code> and <code>flagged_genes.xlsx</code> are auto-detected.
+              Drop an entire experiment folder (or individual SnpEff TXT / VCF / VCF.GZ files).
+              Existing <code>gene_variant_identifier.yaml</code> and{" "}
+              <code>flagged_genes.xlsx</code> files are detected automatically.
             </div>
           </div>
           <div className="row-flex">
@@ -229,7 +238,7 @@ export function PoolManager({
             Drag &amp; drop an experiment folder or variant files here
           </div>
           <div className="muted" style={{ marginBottom: 14 }}>
-            Everything stays in your browser memory &amp; local OPFS storage — zero bytes uploaded.
+            Everything stays on your computer — nothing is ever uploaded anywhere.
           </div>
 
           <div className="row-flex" style={{ justifyContent: "center" }}>
@@ -284,10 +293,14 @@ export function PoolManager({
       <div className="card">
         <div className="card-header">
           <div>
-            <h2>
+            <h2 className="heading-with-tip">
               Loaded Pools ({sortedPools.length} pool{sortedPools.length === 1 ? "" : "s"},{" "}
               {files.length} file{files.length === 1 ? "" : "s"},{" "}
               {(totalBytes / 1024).toFixed(1)} KiB)
+              <InfoTip label="About managing pools" title="Managing loaded pools" align="left">
+                Each box represents one pool in your comparison. Click any pool name to rename it, or
+                click the trash icon to remove an individual sample file before running.
+              </InfoTip>
             </h2>
           </div>
           {files.length > 0 && (

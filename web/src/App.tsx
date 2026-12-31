@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Dna,
   Download,
+  ExternalLink,
   FolderKanban,
+  HelpCircle,
   Laptop,
   Play,
   RefreshCw,
@@ -23,6 +24,13 @@ import {
 import { monitorServiceWorkerUpdates } from "./utils/swUpdater.ts";
 import { FilterBuilder } from "./components/FilterBuilder.tsx";
 import { FlaggedGenesManager } from "./components/FlaggedGenesManager.tsx";
+import {
+  GuidedTourModal,
+  REPO_URL,
+  hasSeenTour,
+  markTourSeen,
+} from "./components/GuidedTourModal.tsx";
+import { InfoTip } from "./components/InfoTip.tsx";
 import { OutputNavigator } from "./components/OutputNavigator.tsx";
 import { PoolManager } from "./components/PoolManager.tsx";
 import { buildSnpEffDemo, buildVcfDemo } from "./data/demoDatasets.ts";
@@ -86,6 +94,7 @@ export function App() {
   const [result, setResult] = useState<PipelineRunResult | null>(null);
   const [storageKind, setStorageKind] = useState<string>("checking");
   const [showMacModal, setShowMacModal] = useState(false);
+  const [showTour, setShowTour] = useState<boolean>(() => !hasSeenTour());
   const [pendingUpdate, setPendingUpdate] = useState<(() => void) | null>(null);
   const [dismissedUpdate, setDismissedUpdate] = useState(false);
 
@@ -220,6 +229,42 @@ export function App() {
     }
   }
 
+  function handleCloseTour() {
+    markTourSeen();
+    setShowTour(false);
+  }
+
+  async function runPipelineWith(params: {
+    files: readonly InputPoolFile[];
+    filterRules: readonly RuleSpec[];
+    selectColumns: readonly string[];
+    flaggedGeneLists: readonly FlaggedGeneList[];
+    flaggedGeneDetails: boolean;
+    geneIdPattern: string;
+    homValue: string;
+  }) {
+    if (params.files.length === 0 || !workerRef.current) return;
+    setErrorMsg(null);
+    setIsRunning(true);
+    setProgress({ pct: 5, stage: "Starting analysis..." });
+
+    try {
+      const res = await workerRef.current.run(
+        params,
+        (pct, stage) => setProgress({ pct, stage }),
+      );
+      setResult(res);
+      setTab("output");
+    } catch (err) {
+      if (!(err instanceof CancelledError)) {
+        setErrorMsg(err instanceof Error ? err.message : String(err));
+      }
+    } finally {
+      setIsRunning(false);
+      setProgress(null);
+    }
+  }
+
   function handleLoadDemo(kind: "snpeff" | "vcf") {
     const demo = kind === "snpeff" ? buildSnpEffDemo() : buildVcfDemo();
     markDirty();
@@ -235,35 +280,41 @@ export function App() {
     setHomValue(DEFAULT_HOM_VALUE);
   }
 
-  async function handleRun() {
-    if (files.length === 0 || !workerRef.current) return;
+  function handleTrySampleData() {
+    handleCloseTour();
+    const demo = buildSnpEffDemo();
+    markDirty();
     setErrorMsg(null);
-    setIsRunning(true);
-    setProgress({ pct: 5, stage: "Starting Web Worker..." });
+    setIgnoredFiles([]);
+    setResult(null);
+    setFiles([...demo.files]);
+    setRules([...demo.filterRules]);
+    setSelectColumns([...demo.selectColumns]);
+    setFlaggedLists([...demo.flaggedGeneLists]);
+    setFlaggedDetails(demo.flaggedGeneDetails);
+    setGeneIdPattern(DEFAULT_GENE_ID_PATTERN);
+    setHomValue(DEFAULT_HOM_VALUE);
+    void runPipelineWith({
+      files: demo.files,
+      filterRules: demo.filterRules,
+      selectColumns: demo.selectColumns,
+      flaggedGeneLists: demo.flaggedGeneLists,
+      flaggedGeneDetails: demo.flaggedGeneDetails,
+      geneIdPattern: DEFAULT_GENE_ID_PATTERN,
+      homValue: DEFAULT_HOM_VALUE,
+    });
+  }
 
-    try {
-      const res = await workerRef.current.run(
-        {
-          files,
-          filterRules: rules,
-          selectColumns,
-          flaggedGeneLists: flaggedLists,
-          flaggedGeneDetails: flaggedDetails,
-          geneIdPattern,
-          homValue,
-        },
-        (pct, stage) => setProgress({ pct, stage }),
-      );
-      setResult(res);
-      setTab("output");
-    } catch (err) {
-      if (!(err instanceof CancelledError)) {
-        setErrorMsg(err instanceof Error ? err.message : String(err));
-      }
-    } finally {
-      setIsRunning(false);
-      setProgress(null);
-    }
+  async function handleRun() {
+    await runPipelineWith({
+      files,
+      filterRules: rules,
+      selectColumns,
+      flaggedGeneLists: flaggedLists,
+      flaggedGeneDetails: flaggedDetails,
+      geneIdPattern,
+      homValue,
+    });
   }
 
   async function handleRunBridge() {
@@ -381,25 +432,70 @@ export function App() {
     setTab("pools");
   }
 
+  const storageLabel =
+    storageKind === "checking"
+      ? "Loading saved settings..."
+      : storageKind === "cleared"
+        ? "Settings cleared"
+        : "Saved on this device";
+
   return (
     <div className="app-shell">
       <header className="topbar">
         <div className="brand">
-          <Dna size={22} color="#38bdf8" />
+          <img
+            className="brand-icon"
+            src={`${import.meta.env.BASE_URL}icon.svg`}
+            alt=""
+            width={28}
+            height={28}
+          />
           <h1>Gene Variant Identifier</h1>
           <span className="privacy-pill">
-            <ShieldCheck size={14} /> 100% Local • Zero Upload (CSP connect-src &apos;none&apos;)
+            <ShieldCheck size={14} /> Works 100% offline • Nothing ever uploaded • No trackers or
+            telemetry
+            <InfoTip
+              label="How offline privacy works"
+              title="100% private & offline"
+              align="left"
+              variant="dark"
+            >
+              All file reading, variant filtering, and Excel export run directly inside your
+              browser. Your genomic files stay on this computer, and once opened this app works even
+              with Wi-Fi turned off.
+            </InfoTip>
           </span>
         </div>
 
         <div className="topbar-actions">
-          <button className="btn btn-ghost-dark btn-sm" onClick={() => setShowMacModal(true)}>
-            <Laptop size={13} /> Install on macOS (Offline PWA)
+          <button
+            type="button"
+            className="btn btn-ghost-dark btn-sm"
+            onClick={() => setShowTour(true)}
+          >
+            <HelpCircle size={13} /> Quick Guide
           </button>
           <button
+            type="button"
+            className="btn btn-ghost-dark btn-sm"
+            onClick={() => setShowMacModal(true)}
+          >
+            <Laptop size={13} /> Install on macOS
+          </button>
+          <a
+            className="btn btn-ghost-dark btn-sm btn-link"
+            href={REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="View source code, documentation, and CLI releases on GitHub"
+          >
+            <ExternalLink size={13} /> GitHub
+          </a>
+          <button
+            type="button"
             className="btn btn-ghost-dark btn-sm"
             onClick={() => void handleResetWorkspace()}
-            title="Clear local OPFS workspace and loaded files"
+            title="Clear saved settings and loaded files from this browser"
           >
             <RotateCcw size={13} /> Reset
           </button>
@@ -440,8 +536,13 @@ export function App() {
         </div>
 
         <div className="row-flex" style={{ padding: "8px 0" }}>
-          <span className="muted" style={{ fontSize: 12 }}>
-            Local storage: <code>{storageKind}</code>
+          <span className="muted heading-with-tip" style={{ fontSize: 12 }}>
+            {storageLabel}
+            <InfoTip label="About local auto-save" title="Automatic local save" align="right">
+              Your filter rules, selected columns, and Genes of Interest lists are saved
+              automatically inside this browser so they are ready next time you open the app. Variant
+              data files stay in memory for the current session only.
+            </InfoTip>
           </span>
           {isRunning ? (
             <button className="btn btn-danger btn-sm" onClick={handleCancel}>
@@ -661,23 +762,26 @@ export function App() {
         )}
       </main>
 
+      {showTour && (
+        <GuidedTourModal onClose={handleCloseTour} onTrySampleData={handleTrySampleData} />
+      )}
+
       {showMacModal && (
         <div className="modal-backdrop" onClick={() => setShowMacModal(false)}>
           <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
             <div className="row-flex" style={{ justifyContent: "space-between", marginBottom: 10 }}>
-              <h2 style={{ margin: 0, fontSize: 17 }}>Install on macOS (Zero Gatekeeper Friction)</h2>
+              <h2 style={{ margin: 0, fontSize: 17 }}>Install on macOS (Works Offline)</h2>
               <button className="btn btn-sm" onClick={() => setShowMacModal(false)}>
                 <X size={14} />
               </button>
             </div>
             <p className="muted">
-              Gene Variant Identifier runs 100% locally in your browser with an offline Service Worker
-              and local OPFS storage — no Python install, no $99/yr Apple notarization prompts, and
-              zero genomic data leaves your Mac.
+              Save Gene Variant Identifier to your Mac Dock as a standalone offline app — no Python
+              installation, no security warning pop-ups, and your files never leave your computer.
             </p>
             <ol style={{ paddingLeft: 20, lineHeight: 1.7 }}>
               <li>
-                <strong>Safari (macOS 14+ Sonoma / Sequoia / Tahoe):</strong> Open the menu bar →{" "}
+                <strong>Safari (macOS 14+):</strong> Open the menu bar →{" "}
                 <strong>File → Add to Dock...</strong> → click <strong>Add</strong>. Launch anytime
                 from your Dock, even completely offline.
               </li>
@@ -686,8 +790,12 @@ export function App() {
                 address bar to create a standalone macOS Applications shortcut.
               </li>
               <li>
-                <strong>Need multi-GB cohorts or `.bcf` files?</strong> Use the Python CLI via{" "}
-                <code>uvx gene-variant-identifier</code> or Docker.
+                <strong>Working with multi-GB cohorts or `.bcf` files?</strong> See the command-line
+                tool and documentation on{" "}
+                <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="inline-link">
+                  GitHub
+                </a>
+                .
               </li>
             </ol>
           </div>
