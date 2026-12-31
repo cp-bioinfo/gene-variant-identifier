@@ -8,6 +8,7 @@ import {
 } from "../engine/flaggedGenes.ts";
 import { DEFAULT_LIMITS } from "../engine/limits.ts";
 import { downloadBytes } from "../utils/download.ts";
+import { handleTabListKeyDown } from "../utils/tablistKeyboard.ts";
 import { InfoTip } from "./InfoTip.tsx";
 
 interface Props {
@@ -238,13 +239,19 @@ export function FlaggedGenesManager({
 
         {lists.length > 0 && (
           <div>
-            <div className="sheet-tabs" role="tablist" aria-label="Genes of Interest lists">
+            <div
+              className="sheet-tabs"
+              role="tablist"
+              aria-label="Genes of Interest lists"
+              onKeyDown={handleTabListKeyDown}
+            >
               {lists.map((list, idx) => (
                 <button
                   key={`${list.name}-${idx}`}
                   type="button"
                   role="tab"
                   aria-selected={idx === safeIdx}
+                  tabIndex={idx === safeIdx ? 0 : -1}
                   className={`sheet-tab ${idx === safeIdx ? "active" : ""}`}
                   onClick={() => setActiveIdx(idx)}
                 >

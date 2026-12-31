@@ -288,4 +288,52 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
     expect(box!.y).toBeGreaterThanOrEqual(8);
     expect(box!.y + box!.height).toBeLessThanOrEqual(700 - 8);
   });
+
+  test("tablists support ArrowLeft, ArrowRight, Home, and End keyboard navigation", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Skip" }).click();
+
+    // Workspace tabs skip disabled Output Navigator before a run
+    const poolsTab = page.getByRole("tab", { name: /1\. Pools & Files/ });
+    const filtersTab = page.getByRole("tab", { name: /2\. Filters & Columns/ });
+    const genesTab = page.getByRole("tab", { name: /3\. Genes of Interest/ });
+
+    await poolsTab.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(filtersTab).toBeFocused();
+    await expect(filtersTab).toHaveAttribute("aria-selected", "true");
+
+    await page.keyboard.press("End");
+    await expect(genesTab).toBeFocused();
+    await expect(genesTab).toHaveAttribute("aria-selected", "true");
+
+    // ArrowRight wraps around disabled Output tab back to Pools
+    await page.keyboard.press("ArrowRight");
+    await expect(poolsTab).toBeFocused();
+    await expect(poolsTab).toHaveAttribute("aria-selected", "true");
+
+    // Run demo and verify workbook sheet tablist keyboard navigation
+    await page.getByRole("button", { name: "Load SnpEff Demo" }).click();
+    await page.getByRole("button", { name: /Run Analysis/ }).first().click();
+    await expect(page.getByText("Surviving Variants")).toBeVisible({ timeout: 15_000 });
+
+    const pool1Tab = page.getByRole("tab", { name: /^pool_1\b/ });
+    const pool2Tab = page.getByRole("tab", { name: /^pool_2\b/ });
+    const flaggedTab = page.getByRole("tab", { name: /Flagged Gene/ });
+
+    await pool1Tab.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(pool2Tab).toBeFocused();
+    await expect(pool2Tab).toHaveAttribute("aria-selected", "true");
+
+    await page.keyboard.press("End");
+    await expect(flaggedTab).toBeFocused();
+    await expect(flaggedTab).toHaveAttribute("aria-selected", "true");
+
+    await page.keyboard.press("Home");
+    await expect(pool1Tab).toBeFocused();
+    await expect(pool1Tab).toHaveAttribute("aria-selected", "true");
+  });
 });

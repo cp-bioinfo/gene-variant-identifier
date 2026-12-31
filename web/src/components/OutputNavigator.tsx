@@ -16,6 +16,7 @@ import { exportRowsToCsv } from "../engine/csvExporter.ts";
 import type { InputPoolFile, PipelineRunResult } from "../engine/pipeline.ts";
 import { extractSampleName } from "../engine/snpeffParser.ts";
 import { downloadText } from "../utils/download.ts";
+import { handleTabListKeyDown } from "../utils/tablistKeyboard.ts";
 import { InfoTip } from "./InfoTip.tsx";
 
 interface Props {
@@ -356,7 +357,12 @@ export function OutputNavigator({
         </div>
 
         {/* Connected Workbook Sheet Tabs */}
-        <div className="sheet-tabs" role="tablist" aria-label="Output workbook sheets">
+        <div
+          className="sheet-tabs"
+          role="tablist"
+          aria-label="Output workbook sheets"
+          onKeyDown={handleTabListKeyDown}
+        >
           {poolSheetNames.map((sheetName) => {
             const count = analysis.sheets[sheetName]?.rows.length ?? 0;
             const isSelected = sheetName === safeSheetName;
@@ -366,6 +372,7 @@ export function OutputNavigator({
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
+                tabIndex={isSelected ? 0 : -1}
                 className={`sheet-tab ${isSelected ? "active" : ""}`}
                 onClick={() => {
                   setActiveSheet(sheetName);
@@ -393,6 +400,7 @@ export function OutputNavigator({
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
+                tabIndex={isSelected ? 0 : -1}
                 className={`sheet-tab ${isSelected ? "active" : ""}`}
                 style={accent ? ({ "--tab-accent": accent } as CSSProperties) : undefined}
                 onClick={() => {

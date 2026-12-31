@@ -48,6 +48,7 @@ import {
 } from "./storage/workspaceStorage.ts";
 import { AnalysisWorkerClient, CancelledError } from "./worker/workerClient.ts";
 import { downloadBytes } from "./utils/download.ts";
+import { handleTabListKeyDown } from "./utils/tablistKeyboard.ts";
 
 type ActiveTab = "pools" | "filters" | "genes" | "output";
 
@@ -538,11 +539,17 @@ export function App() {
       </header>
 
       <nav className="nav-bar" aria-label="Workspace navigation">
-        <div className="nav-tabs" role="tablist" aria-label="Workspace sections">
+        <div
+          className="nav-tabs"
+          role="tablist"
+          aria-label="Workspace sections"
+          onKeyDown={handleTabListKeyDown}
+        >
           <button
             type="button"
             role="tab"
             aria-selected={tab === "pools"}
+            tabIndex={tab === "pools" ? 0 : -1}
             className={`nav-tab ${tab === "pools" ? "active" : ""}`}
             onClick={() => setTab("pools")}
           >
@@ -553,6 +560,7 @@ export function App() {
             type="button"
             role="tab"
             aria-selected={tab === "filters"}
+            tabIndex={tab === "filters" ? 0 : -1}
             className={`nav-tab ${tab === "filters" ? "active" : ""}`}
             onClick={() => setTab("filters")}
           >
@@ -563,6 +571,7 @@ export function App() {
             type="button"
             role="tab"
             aria-selected={tab === "genes"}
+            tabIndex={tab === "genes" ? 0 : -1}
             className={`nav-tab ${tab === "genes" ? "active" : ""}`}
             onClick={() => setTab("genes")}
           >
@@ -573,6 +582,7 @@ export function App() {
             type="button"
             role="tab"
             aria-selected={tab === "output"}
+            tabIndex={tab === "output" ? 0 : -1}
             className={`nav-tab ${tab === "output" ? "active" : ""}`}
             onClick={() => setTab("output")}
             disabled={!result}
