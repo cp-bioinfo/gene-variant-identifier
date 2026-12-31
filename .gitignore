@@ -12,3 +12,5 @@ build/
 .mypy_cache/
 .coverage
 htmlcov/
+web/node_modules/
+web/dist/

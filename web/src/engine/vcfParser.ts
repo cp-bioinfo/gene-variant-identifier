@@ -1,0 +1,448 @@
+/**
+ * Exact-parity VCF and BGZF `.vcf.gz` parser with full header provenance capture,
+ * mirroring `src/gvi/importers/vcf_importer/__init__.py`.
+ */
+
+import {
+  COL,
+  COLUMNS,
+  DEFAULT_GENE_ID_PATTERN,
+  normalizeColumns,
+  type CellValue,
+  type VariantRow,
+} from "./columns.ts";
+import type { BooleanFilterTree, RuleAudit } from "./filterTree.ts";
+import {
+  compileSafeRegex,
+  DEFAULT_LIMITS,
+  GuardrailError,
+  isGzipBytes,
+  safeGunzip,
+  type EngineLimits,
+} from "./limits.ts";
+
+const INFO_LIST_RE = /^.*: '(.+)'\s*$/;
+const INFO_SEP_RE = /[|(]/;
+
+export interface RawVcfRecord {
+  readonly chrom: string;
+  readonly normChrom: string;
+  readonly pos: number;
+  readonly id: string;
+  readonly ref: string;
+  readonly alts: readonly string[];
+  readonly qual: string;
+  readonly filter: string;
+  readonly infoRaw: string;
+  readonly infoMap: Readonly<Record<string, string | true>>;
+  readonly formatRaw: string;
+  readonly sampleValues: Readonly<Record<string, string>>;
+}
+
+export interface VcfSourceProvenance {
+  readonly pool: string;
+  readonly filename: string;
+  readonly headerLines: readonly string[];
+  readonly contigs: readonly string[];
+  readonly infoIds: readonly string[];
+  readonly formatIds: readonly string[];
+  readonly filterIds: readonly string[];
+  readonly samples: readonly string[];
+  readonly records: readonly RawVcfRecord[];
+}
+
+export interface VcfParseResult {
+  readonly rows: VariantRow[];
+  readonly columns: string[];
+  readonly provenance: VcfSourceProvenance;
+  readonly audits: readonly RuleAudit[];
+  readonly inputRows: number;
+}
+
+export function decodeVcfBytes(
+  data: Uint8Array,
+  limits: EngineLimits = DEFAULT_LIMITS,
+): string {
+  const bytes = isGzipBytes(data) ? safeGunzip(data, limits) : data;
+  if (bytes.byteLength > limits.maxDecompressedBytes) {
+    throw new GuardrailError(
+      `VCF payload (${bytes.byteLength} bytes) exceeds limit (${limits.maxDecompressedBytes} bytes).`,
+    );
+  }
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
+export function isVcfText(text: string): boolean {
+  const head = text.slice(0, 4096);
+  return head.includes("##fileformat=VCF") || head.includes("\n#CHROM\tPOS\t") || head.startsWith("#CHROM\tPOS\t");
+}
+
+function parseMetaKeyValues(line: string): Record<string, string> {
+  const start = line.indexOf("<");
+  const end = line.lastIndexOf(">");
+  if (start < 0 || end <= start) return {};
+  const inner = line.slice(start + 1, end);
+  const out: Record<string, string> = {};
+
+  let i = 0;
+  while (i < inner.length) {
+    while (i < inner.length && (inner[i] === "," || inner[i] === " ")) i++;
+    const eq = inner.indexOf("=", i);
+    if (eq < 0) break;
+    const key = inner.slice(i, eq).trim();
+    i = eq + 1;
+    let val = "";
+    if (inner[i] === '"') {
+      i++;
+      while (i < inner.length && inner[i] !== '"') {
+        if (inner[i] === "\\" && i + 1 < inner.length) {
+          val += inner[i + 1];
+          i += 2;
+        } else {
+          val += inner[i];
+          i++;
+        }
+      }
+      if (inner[i] === '"') i++;
+    } else {
+      const comma = inner.indexOf(",", i);
+      if (comma < 0) {
+        val = inner.slice(i).trim();
+        i = inner.length;
+      } else {
+        val = inner.slice(i, comma).trim();
+        i = comma;
+      }
+    }
+    out[key] = val;
+  }
+  return out;
+}
+
+function parseInfoField(infoRaw: string): Record<string, string | true> {
+  const map: Record<string, string | true> = {};
+  if (!infoRaw || infoRaw === ".") return map;
+  for (const token of infoRaw.split(";")) {
+    if (!token) continue;
+    const eq = token.indexOf("=");
+    if (eq < 0) {
+      map[token] = true;
+    } else {
+      map[token.slice(0, eq)] = token.slice(eq + 1);
+    }
+  }
+  return map;
+}
+
+export function parseVcfText(
+  poolDir: string,
+  filename: string,
+  text: string,
+  options: {
+    filter?: BooleanFilterTree;
+    select?: readonly string[];
+    geneIdPattern?: string | null;
+    limits?: EngineLimits;
+  } = {},
+): VcfParseResult | null {
+  const limits = options.limits ?? DEFAULT_LIMITS;
+  const lines = text.split(/\r?\n/);
+
+  const headerLines: string[] = [];
+  const contigs: string[] = [];
+  const infoDefs: Record<string, Record<string, string>> = {};
+  const formatIds: string[] = [];
+  const filterIds: string[] = [];
+  let samples: string[] = [];
+
+  let dataStartIdx = lines.length;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.startsWith("##")) {
+      headerLines.push(line);
+      if (line.startsWith("##contig=<")) {
+        const kv = parseMetaKeyValues(line);
+        if (kv.ID) contigs.push(kv.ID);
+      } else if (line.startsWith("##INFO=<")) {
+        const kv = parseMetaKeyValues(line);
+        if (kv.ID) infoDefs[kv.ID] = kv;
+      } else if (line.startsWith("##FORMAT=<")) {
+        const kv = parseMetaKeyValues(line);
+        if (kv.ID) formatIds.push(kv.ID);
+      } else if (line.startsWith("##FILTER=<")) {
+        const kv = parseMetaKeyValues(line);
+        if (kv.ID) filterIds.push(kv.ID);
+      }
+    } else if (line.startsWith("#CHROM")) {
+      const cols = line.split("\t");
+      samples = cols.slice(9);
+      dataStartIdx = i + 1;
+      break;
+    }
+  }
+
+  const infoIds = Object.keys(infoDefs);
+
+  // Mirror Python VcfImporter header checks exactly:
+  // TYPE/VARTYPE (no break -> VARTYPE wins if both exist), HOM, EFF/ANN (break -> EFF wins).
+  let typeInfoKey: string | null = null;
+  for (const id of ["TYPE", "VARTYPE"]) {
+    if (id in infoDefs) typeInfoKey = id;
+  }
+  if (!typeInfoKey) return null;
+
+  let homInfoKey: string | null = null;
+  if ("HOM" in infoDefs) homInfoKey = "HOM";
+  if (!homInfoKey) return null;
+
+  let effInfoKey: string | null = null;
+  for (const id of ["EFF", "ANN"]) {
+    if (id in infoDefs) {
+      effInfoKey = id;
+      break;
+    }
+  }
+  if (!effInfoKey) return null;
+
+  const desc = infoDefs[effInfoKey].Description ?? "";
+  const descMatch = INFO_LIST_RE.exec(desc);
+  if (!descMatch) return null;
+
+  const effFields = descMatch[1]
+    .split(INFO_SEP_RE)
+    .map((s) => s.replace(/^[ [\])]+|[ [\])]+$/g, ""));
+  if (effFields.length === 0) return null;
+  const numEffField = effFields.length;
+
+  const splitEffects = (effRaw: string | true | undefined, alt: string): (string | null)[] => {
+    if (!effRaw || effRaw === true) return new Array<null>(numEffField).fill(null);
+    const entries = effRaw.split(",");
+    let selected = entries[0];
+    if (entries.length > 1) {
+      const prefix = `${alt}|`;
+      for (const entry of entries) {
+        if (entry.startsWith(prefix)) {
+          selected = entry;
+          break;
+        }
+      }
+    }
+    const parts: (string | null)[] = selected
+      .split(INFO_SEP_RE)
+      .map((s) => {
+        const cleaned = s.replace(/^[ )]+|[ )]+$/g, "");
+        return cleaned === "" ? null : cleaned;
+      });
+    while (parts.length < numEffField) parts.push(null);
+    return parts.slice(0, numEffField);
+  };
+
+  const resolveType = (rawTypes: string | true | undefined, idx: number): string => {
+    if (rawTypes === undefined || rawTypes === true) return "UNKNOWN";
+    const list = rawTypes.split(",");
+    if (idx < list.length) return list[idx].toUpperCase();
+    return list.length > 0 ? list[list.length - 1].toUpperCase() : "UNKNOWN";
+  };
+
+  const rawColumns = [
+    COL.chromo,
+    COL.pos,
+    COL.ref,
+    COL.change,
+    COL.change_type,
+    COL.hh,
+    ...effFields,
+    COL.sample,
+  ];
+  const normalizedColumns = normalizeColumns(rawColumns);
+  const resolvedColumns: string[] = [];
+  const seenCols = new Set<string>();
+  for (let i = 0; i < rawColumns.length; i++) {
+    const rawCol = rawColumns[i];
+    const normCol = normalizedColumns[i];
+    let colName = normCol !== null ? normCol : rawCol;
+    if (seenCols.has(colName)) colName = rawCol;
+    seenCols.add(colName);
+    resolvedColumns.push(colName);
+  }
+
+  const rawRecords: RawVcfRecord[] = [];
+  const rawRows: VariantRow[] = [];
+
+  for (let i = dataStartIdx; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line || line.startsWith("#")) continue;
+    const fields = line.split("\t");
+    if (fields.length < 8) continue;
+
+    const chromRaw = fields[0];
+    const pos = Number.parseInt(fields[1], 10);
+    const id = fields[2] || ".";
+    const ref = fields[3];
+    const altRaw = fields[4];
+    const qual = fields[5] || ".";
+    const filter = fields[6] || "PASS";
+    const infoRaw = fields[7] || ".";
+    const formatRaw = fields[8] ?? "";
+
+    if (!altRaw || altRaw === ".") continue;
+    const alts = altRaw.split(",").filter((a) => a && a !== ".");
+    if (alts.length === 0) continue;
+
+    const expansion = alts.length * Math.max(samples.length, 1);
+    if (expansion > limits.maxRecordExpansion) {
+      throw new GuardrailError(
+        `VCF record expansion (${expansion} = ${alts.length} alts x ${samples.length} samples) exceeds limit (${limits.maxRecordExpansion}).`,
+      );
+    }
+
+    const normChrom = chromRaw.startsWith("chr") ? chromRaw : `chr${chromRaw}`;
+    const infoMap = parseInfoField(infoRaw);
+    const sampleValues: Record<string, string> = {};
+    for (let s = 0; s < samples.length; s++) {
+      sampleValues[samples[s]] = fields[9 + s] ?? ".";
+    }
+
+    rawRecords.push({
+      chrom: chromRaw,
+      normChrom,
+      pos,
+      id,
+      ref,
+      alts,
+      qual,
+      filter,
+      infoRaw,
+      infoMap,
+      formatRaw,
+      sampleValues,
+    });
+
+    const homVal = infoMap[homInfoKey];
+    const isHom =
+      homVal === true || (typeof homVal === "string" && homVal !== "0" && homVal.toLowerCase() !== "false");
+    const hh = isHom ? "Hom" : "Het";
+
+    for (let aIdx = 0; aIdx < alts.length; aIdx++) {
+      const alt = alts[aIdx];
+      const vtype = resolveType(infoMap[typeInfoKey], aIdx);
+      const effects = splitEffects(infoMap[effInfoKey], alt);
+
+      for (const sample of samples) {
+        if (rawRows.length >= limits.maxTotalRows) {
+          throw new GuardrailError(
+            `Row count exceeded limit (${limits.maxTotalRows} rows) while parsing ${filename}.`,
+          );
+        }
+        const values: CellValue[] = [normChrom, pos, ref, alt, vtype, hh, ...effects, sample];
+        const row: VariantRow = {};
+        for (let cIdx = 0; cIdx < resolvedColumns.length; cIdx++) {
+          const col = resolvedColumns[cIdx];
+          let val: CellValue = values[cIdx] ?? null;
+          const meta = COLUMNS[col];
+          if (meta) {
+            if (meta.dtype === "int64") {
+              if (val === null || val === "") {
+                val = meta.naFill;
+              } else {
+                const parsed = typeof val === "number" ? val : Number.parseInt(String(val), 10);
+                val = Number.isNaN(parsed) ? meta.naFill : parsed;
+              }
+            } else if (meta.dtype === "float64") {
+              if (val === null || val === "") {
+                val = meta.naFill;
+              } else {
+                const parsed = typeof val === "number" ? val : Number.parseFloat(String(val));
+                val = Number.isNaN(parsed) ? meta.naFill : parsed;
+              }
+            } else if (val === null && meta.naFill !== null) {
+              val = meta.naFill;
+            }
+          }
+          row[col] = val;
+        }
+        rawRows.push(row);
+      }
+    }
+  }
+
+  // Gene ID derivation when Gene_ID absent (mirrors Python VcfImporter lines 199-236)
+  const columnsPresent = [...resolvedColumns];
+  if (!columnsPresent.includes(COL.gene_id)) {
+    const patternStr =
+      options.geneIdPattern === undefined ? DEFAULT_GENE_ID_PATTERN : options.geneIdPattern;
+    const geneRegex = patternStr ? compileSafeRegex(patternStr) : null;
+
+    const candidates: Array<{ key: string; matches: number; values: string[] }> = [];
+    if (columnsPresent.includes(COL.gene_name)) {
+      const vals = rawRows.map((r) => String(r[COL.gene_name] ?? ""));
+      const matches = vals.reduce((acc, v) => {
+        const norm = v.trim().toUpperCase();
+        return acc + (geneRegex ? (geneRegex.test(norm) ? 1 : 0) : norm !== "" ? 1 : 0);
+      }, 0);
+      candidates.push({ key: COL.gene_name, matches, values: vals });
+    }
+    if (columnsPresent.includes(COL.transcript_id)) {
+      const vals = rawRows.map((r) => String(r[COL.transcript_id] ?? "").split(".")[0]);
+      const matches = vals.reduce((acc, v) => {
+        const norm = v.trim().toUpperCase();
+        return acc + (geneRegex ? (geneRegex.test(norm) ? 1 : 0) : norm !== "" ? 1 : 0);
+      }, 0);
+      candidates.push({ key: COL.transcript_id, matches, values: vals });
+    }
+    if (candidates.length > 0) {
+      candidates.sort((a, b) => b.matches - a.matches);
+      const best = candidates[0];
+      for (let i = 0; i < rawRows.length; i++) {
+        rawRows[i][COL.gene_id] = best.values[i];
+      }
+      columnsPresent.push(COL.gene_id);
+    }
+  }
+
+  for (const row of rawRows) {
+    row[COL.pool] = poolDir;
+  }
+
+  const inputRows = rawRows.length;
+  let filteredRows = rawRows;
+  let audits: readonly RuleAudit[] = [];
+  if (rawRows.length > 0 && options.filter) {
+    const res = options.filter.applyWithAudit(rawRows);
+    filteredRows = res.rows;
+    audits = res.audits;
+  }
+
+  const selectCols = options.select && options.select.length > 0 ? options.select : null;
+  const finalCols = selectCols
+    ? [...selectCols, COL.pool, COL.sample]
+    : [...columnsPresent, COL.pool];
+
+  const projectedRows = selectCols
+    ? filteredRows.map((row) => {
+        const out: VariantRow = {};
+        for (const col of finalCols) {
+          out[col] = row[col] ?? null;
+        }
+        return out;
+      })
+    : filteredRows;
+
+  return {
+    rows: projectedRows,
+    columns: finalCols,
+    provenance: {
+      pool: poolDir,
+      filename,
+      headerLines,
+      contigs,
+      infoIds,
+      formatIds,
+      filterIds,
+      samples,
+      records: rawRecords,
+    },
+    audits,
+    inputRows,
+  };
+}
