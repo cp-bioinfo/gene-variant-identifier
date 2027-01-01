@@ -5,9 +5,15 @@ import { describe, expect, it } from "vitest";
 import { extractLocalBridgeToken } from "../../bridge/localBridge.ts";
 import { buildSnpEffDemo, buildVcfDemo } from "../../data/demoDatasets.ts";
 import { monitorServiceWorkerUpdates, type SwWorkerLike } from "../../utils/swUpdater.ts";
+import {
+  APP_VERSION,
+  formatBibtexCitation,
+  formatPlainCitation,
+  releaseTagUrl,
+} from "../../utils/citation.ts";
 import { analyseVariants } from "../analysis.ts";
 import { bgzfEncode } from "../bgzf.ts";
-import { COL, DEFAULT_GENE_ID_PATTERN, normalizeColumns } from "../columns.ts";
+import { COL, DEFAULT_GENE_ID_PATTERN, GENE_ID_PRESETS, normalizeColumns } from "../columns.ts";
 import { exportRowsToCsv } from "../csvExporter.ts";
 import {
   BooleanFilterTree,
@@ -465,5 +471,42 @@ describe("Demo datasets, YAML/Flagged-Genes round-trips, and PWA security config
     listeners.controllerChange?.();
     expect(reloaded).toBe(true);
     dispose();
+  });
+
+  it("GVI-404: validates mouse and major model-organism gene ID presets and versioned citations", () => {
+    const samplesByPreset: Record<string, { valid: string; invalid: string }> = {
+      arabidopsis: { valid: "AT1G28320", invalid: "ENSMUSG00000025902" },
+      mouse_ensembl: { valid: "ENSMUSG00000025902", invalid: "ENSG00000139618" },
+      mouse_mgi: { valid: "MGI:1915571", invalid: "AT1G28320" },
+      ensembl: { valid: "ENSDARG00000052095", invalid: "NOT_A_GENE" },
+      hgnc: { valid: "BRCA2", invalid: "MGI:1234" },
+      drosophila: { valid: "FBgn0000008", invalid: "WBGene00000001" },
+      celegans: { valid: "WBGene00000001", invalid: "FBgn0000008" },
+      yeast: { valid: "YAL001C", invalid: "AT1G28320" },
+      zebrafish: { valid: "ZDB-GENE-990415-8", invalid: "FBgn0000008" },
+    };
+
+    for (const preset of GENE_ID_PRESETS) {
+      if (!preset.pattern) continue;
+      const re = compileSafeRegex(preset.pattern, { anchored: true });
+      const sample = samplesByPreset[preset.id];
+      expect(sample, `Missing test case for preset ${preset.id}`).toBeDefined();
+      const tbl = buildFlaggedGenesTable(
+        [{ name: "TestList", rawEntries: [sample.valid, sample.invalid] }],
+        { geneIdPattern: preset.pattern },
+      );
+      expect(re.test(sample.valid.toUpperCase())).toBe(true);
+      expect(tbl.byGene.has(sample.valid.toUpperCase())).toBe(true);
+      expect(tbl.rejectedByList["TestList"]).toContain(sample.invalid);
+    }
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(WEB_ROOT, "package.json"), "utf-8")) as {
+      version: string;
+    };
+    expect(APP_VERSION).toBe(pkg.version);
+    expect(formatPlainCitation(pkg.version)).toContain(`(v${pkg.version})`);
+    expect(formatPlainCitation(pkg.version)).toContain(releaseTagUrl(pkg.version));
+    expect(formatBibtexCitation(pkg.version)).toContain(`version = {v${pkg.version}}`);
+    expect(formatBibtexCitation(pkg.version)).toContain(`releases/tag/v${pkg.version}`);
   });
 });

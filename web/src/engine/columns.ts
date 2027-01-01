@@ -27,18 +27,48 @@ export const GENE_ID_PRESETS: ReadonlyArray<{
 }> = [
   {
     id: "arabidopsis",
-    label: "Arabidopsis thaliana (TAIR AT*G*****)",
+    label: "Arabidopsis thaliana (AT*G*****)",
     pattern: DEFAULT_GENE_ID_PATTERN,
   },
   {
+    id: "mouse_ensembl",
+    label: "Mouse Ensembl (ENSMUSG...)",
+    pattern: "^ENSMUSG[0-9]{11}(?:\\.[0-9]+)?$",
+  },
+  {
+    id: "mouse_mgi",
+    label: "Mouse MGI (MGI:#####)",
+    pattern: "^MGI:[0-9]+$",
+  },
+  {
     id: "ensembl",
-    label: "Ensembl Gene IDs (ENS*G...)",
+    label: "Ensembl Any Species (ENS*G...)",
     pattern: "^ENS[A-Z]*G[0-9]+(?:\\.[0-9]+)?$",
   },
   {
     id: "hgnc",
     label: "Human HGNC Symbols",
     pattern: "^[A-Z][A-Z0-9-]{1,19}$",
+  },
+  {
+    id: "drosophila",
+    label: "Drosophila (FBgn#######)",
+    pattern: "^FBGN[0-9]{7}$",
+  },
+  {
+    id: "celegans",
+    label: "C. elegans (WBGene########)",
+    pattern: "^WBGENE[0-9]{8}$",
+  },
+  {
+    id: "yeast",
+    label: "Budding Yeast (Y[A-P][LR]###[CW])",
+    pattern: "^Y[A-P][LR][0-9]{3}[CW](?:-[A-Z])?$",
+  },
+  {
+    id: "zebrafish",
+    label: "Zebrafish (ZDB-GENE-...)",
+    pattern: "^ZDB-GENE-[0-9]{6}-[0-9]+$",
   },
   {
     id: "any",

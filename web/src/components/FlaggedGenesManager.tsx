@@ -56,7 +56,7 @@ export function FlaggedGenesManager({
   }, [lists, details, geneIdPattern]);
 
   function addList() {
-    const trimmed = newListName.trim() || `Pathway_${lists.length + 1}`;
+    const trimmed = newListName.trim() || `List_${lists.length + 1}`;
     const next = [...lists, { name: trimmed, rawEntries: [] }];
     onChangeLists(next);
     setActiveIdx(next.length - 1);
@@ -177,7 +177,7 @@ export function FlaggedGenesManager({
               <InfoTip label="About gene ID pattern" title="Automatic typo check" align="left">
                 Checks pasted gene IDs against your organism&apos;s naming format so headers or
                 typos are caught right away. Pick <strong>Any Gene ID</strong> (or clear the box) to
-                accept all gene names.
+                accept all gene names, or for species not listed.
               </InfoTip>
             </label>
             <div className="chip-row">
@@ -230,7 +230,7 @@ export function FlaggedGenesManager({
             style={{ width: 220 }}
             value={newListName}
             onChange={(e) => setNewListName(e.target.value)}
-            placeholder="New pathway / list name"
+            placeholder="List name"
           />
           <button className="btn btn-primary btn-sm" onClick={addList}>
             <Plus size={13} /> Add Gene List

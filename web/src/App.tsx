@@ -22,6 +22,7 @@ import {
   type LocalBridgeHealth,
 } from "./bridge/localBridge.ts";
 import { monitorServiceWorkerUpdates } from "./utils/swUpdater.ts";
+import { CitationFooter } from "./components/CitationFooter.tsx";
 import { FilterBuilder } from "./components/FilterBuilder.tsx";
 import { FileQuickViewModal } from "./components/FileQuickViewModal.tsx";
 import { FlaggedGenesManager } from "./components/FlaggedGenesManager.tsx";
@@ -823,6 +824,8 @@ export function App() {
           />
         )}
       </main>
+
+      <CitationFooter />
 
       {previewTarget && (
         <FileQuickViewModal

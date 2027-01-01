@@ -4,6 +4,11 @@ import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
+const PKG = JSON.parse(
+  fs.readFileSync(path.resolve(import.meta.dirname, "package.json"), "utf-8"),
+) as { version: string };
+const APP_VERSION = PKG.version;
+
 function normalizeBasePath(raw: string | undefined): string {
   if (!raw || raw === "/") return "/";
   const trimmed = raw.replace(/^\/+|\/+$/g, "");
@@ -56,8 +61,8 @@ function injectSwPrecacheManifest(): Plugin {
 
       let sw = fs.readFileSync(swPath, "utf-8");
       sw = sw.replace(
-        'const CACHE_NAME = "gvi-app-shell-v0.2.0";',
-        `const CACHE_NAME = "gvi-app-shell-v0.2.0-${buildHash}";`,
+        /const CACHE_NAME = "gvi-app-shell-v[^"]+";/,
+        `const CACHE_NAME = "gvi-app-shell-v${APP_VERSION}-${buildHash}";`,
       );
       sw = sw.replace(
         'const BASE_URL = "/";',
@@ -74,6 +79,9 @@ function injectSwPrecacheManifest(): Plugin {
 
 export default defineConfig({
   base: BASE_PATH,
+  define: {
+    __APP_VERSION__: JSON.stringify(APP_VERSION),
+  },
   plugins: [react(), injectSwPrecacheManifest()],
   worker: {
     format: "es",

@@ -18,6 +18,7 @@ import { runPipeline, type PipelineRequest, type PipelineRunResult } from "../en
 import { exportAnalysisToVcf } from "../engine/vcfExporter.ts";
 import type { VcfSourceProvenance } from "../engine/vcfParser.ts";
 import { exportAnalysisToXlsx } from "../engine/xlsxExporter.ts";
+import { APP_VERSION } from "../utils/citation.ts";
 
 export type WorkerRequest =
   | { type: "run"; requestId: number; payload: PipelineRequest }
@@ -68,7 +69,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       self.postMessage(response, [bytes.buffer]);
     } else if (msg.type === "export_vcf") {
       const bytes = exportAnalysisToVcf(msg.analysis, msg.provenance, {
-        version: "0.2.0",
+        version: APP_VERSION,
         filterNames: msg.filterNames,
         gzip: msg.gzip,
       });
