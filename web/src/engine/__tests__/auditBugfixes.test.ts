@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { analyseVariants, canonicalAltAllele } from "../analysis.ts";
 import { COL, type VariantRow } from "../columns.ts";
 import { BooleanFilterTree } from "../filterTree.ts";
+import { parseSnpEffText } from "../snpeffParser.ts";
+import { exportAnalysisToVcf } from "../vcfExporter.ts";
 import { parseVcfText } from "../vcfParser.ts";
 import { exportAnalysisToXlsx } from "../xlsxExporter.ts";
 
@@ -119,5 +121,55 @@ describe("Audit correctness parity fixes (GVI-301..GVI-307)", () => {
     ];
     const out = analyseVariants(rows, cols);
     expect(out.sheets["p1"].rows.length).toBe(2);
+  });
+
+  it("GVI-402: surfaces Y/N Multiple Isoform Impacts across VCF, SnpEff TXT, and VCF export", () => {
+    const vcf = [
+      "##fileformat=VCFv4.2",
+      "##contig=<ID=chr1,length=10000>",
+      '##INFO=<ID=VARTYPE,Number=1,Type=String,Description="Variant type">',
+      '##INFO=<ID=ANN,Number=.,Type=String,Description="Functional annotations: \'Allele | Effect | Effect_Impact | Gene_ID\'">',
+      '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">',
+      "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ts1",
+      "chr1\t100\t.\tA\tG\t90\tPASS\tVARTYPE=SNP;ANN=G|UPSTREAM|MODIFIER|AT1G00001,G|STOP_GAINED|HIGH|AT1G00001\tGT\t1/1",
+      "chr1\t200\t.\tC\tT\t90\tPASS\tVARTYPE=SNP;ANN=T|MISSENSE|MODERATE|AT1G00002,T|MISSENSE|MODERATE|AT1G00002\tGT\t1/1",
+      "chr1\t300\t.\tG\tA\t90\tPASS\tVARTYPE=SNP;ANN=A|MISSENSE|MODERATE|AT1G00003\tGT\t1/1",
+    ].join("\n");
+
+    const parsed = parseVcfText("pool_1", "iso.vcf", vcf, {
+      select: [COL.chromo, COL.pos, COL.ref, COL.change, COL.hh, COL.gene_id, COL.effect],
+    });
+    expect(parsed).not.toBeNull();
+    expect(parsed!.columns).toContain(COL.multi_isoform_impacts);
+    expect(parsed!.rows.map((r) => [r[COL.pos], r[COL.multi_isoform_impacts]])).toEqual([
+      [100, "Y"],
+      [200, "N"],
+      [300, "N"],
+    ]);
+
+    const analysis = analyseVariants(parsed!.rows, parsed!.columns);
+    const vcfOut = new TextDecoder().decode(
+      exportAnalysisToVcf(analysis, [parsed!.provenance], { gzip: false }),
+    );
+    expect(vcfOut).toContain("##INFO=<ID=GVI_MULTI_ISOFORM_IMPACT,");
+    expect(vcfOut).toContain("GVI_MULTI_ISOFORM_IMPACT=Y");
+    expect(vcfOut).toContain("GVI_MULTI_ISOFORM_IMPACT=N");
+
+    const snpeff = [
+      "# Chromo\tPosition\tReference\tChange\tHomozygous\tGene_ID\tEffect\tEffect_Impact",
+      "chr1\t100\tA\tG\tHom\tAT1G00001\tSTOP_GAINED\tHIGH",
+      "chr1\t100\tA\tG\tHom\tAT1G00001\tINTRON\tMODIFIER",
+      "chr1\t200\tC\tT\tHom\tAT1G00002\tNON_SYNONYMOUS_CODING\tMODERATE",
+    ].join("\n");
+    const parsedTxt = parseSnpEffText("pool_1", "iso.snpeff", snpeff, {
+      select: [COL.chromo, COL.pos, COL.ref, COL.change, COL.hh, COL.gene_id, COL.effect],
+    });
+    expect(parsedTxt).not.toBeNull();
+    expect(parsedTxt!.columns).toContain(COL.multi_isoform_impacts);
+    expect(parsedTxt!.rows.map((r) => [r[COL.pos], r[COL.multi_isoform_impacts]])).toEqual([
+      [100, "Y"],
+      [100, "Y"],
+      [200, "N"],
+    ]);
   });
 });

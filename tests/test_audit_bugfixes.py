@@ -12,9 +12,9 @@ import pandas as pd
 
 from gvi import analysis
 from gvi import columns as c
-from gvi.exporters import XlsxExporter
+from gvi.exporters import VcfExporter, XlsxExporter
 from gvi.filters import BooleanFilterTree
-from gvi.importers import VcfImporter
+from gvi.importers import SnpEffImporter, VcfImporter
 
 
 class TestAuditBugfixes(unittest.TestCase):
@@ -249,6 +249,76 @@ class TestAuditBugfixes(unittest.TestCase):
         self.assertEqual(len(pivoted), 3)
         self.assertNotIn("unused", pivoted.columns)
         self.assertEqual(set(pivoted.columns), {c.chromo, c.pos, c.hh, c.cand_gene_hom_ratio, "s1", "s2"})
+
+    def test_gvi_402_multiple_isoform_impacts_vcf_snpeff_and_export(self):
+        """GVI-402 surfaces Y/N Multiple Isoform Impacts across VCF, SnpEff TXT, and VCF export."""
+        ann_vcf = (
+            "##fileformat=VCFv4.2\n"
+            "##contig=<ID=chr1,length=10000>\n"
+            '##INFO=<ID=TYPE,Number=A,Type=String,Description="Type">\n'
+            '##INFO=<ID=HOM,Number=0,Type=Flag,Description="Hom">\n'
+            "##INFO=<ID=ANN,Number=.,Type=String,Description=\"Functional annotations: 'Allele | Effect | Effect_Impact | Gene_ID'\">\n"
+            '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\n'
+            "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ts1\n"
+            # Multi-isoform differing impacts -> Y
+            "chr1\t100\t.\tA\tG\t90\tPASS\tTYPE=snp;HOM;"
+            "ANN=G|UPSTREAM|MODIFIER|AT1G00001,G|STOP_GAINED|HIGH|AT1G00001\tGT\t1/1\n"
+            # Multi-isoform identical (impact, effect) -> N
+            "chr1\t200\t.\tC\tT\t90\tPASS\tTYPE=snp;HOM;"
+            "ANN=T|MISSENSE|MODERATE|AT1G00002,T|MISSENSE|MODERATE|AT1G00002\tGT\t1/1\n"
+            # Single isoform -> N
+            "chr1\t300\t.\tG\tA\t90\tPASS\tTYPE=snp;HOM;"
+            "ANN=A|MISSENSE|MODERATE|AT1G00003\tGT\t1/1\n"
+        )
+        snpeff_txt = (
+            "# Chromo\tPosition\tReference\tChange\tHomozygous\tGene_ID\tEffect\tEffect_Impact\n"
+            "chr1\t100\tA\tG\tHom\tAT1G00001\tSTOP_GAINED\tHIGH\n"
+            "chr1\t100\tA\tG\tHom\tAT1G00001\tINTRON\tMODIFIER\n"
+            "chr1\t200\tC\tT\tHom\tAT1G00002\tNON_SYNONYMOUS_CODING\tMODERATE\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            vcf_path = os.path.join(tmp, "iso.vcf")
+            txt_path = os.path.join(tmp, "iso.snpeff")
+            with open(vcf_path, "w", encoding="utf-8") as fh:
+                fh.write(ann_vcf)
+            with open(txt_path, "w", encoding="utf-8") as fh:
+                fh.write(snpeff_txt)
+
+            # Even with Select Columns omitting multi_isoform_impacts, it is retained
+            vcf_imp = VcfImporter(
+                data_filter=BooleanFilterTree([]),
+                select=[c.chromo, c.pos, c.ref, c.change, c.hh, c.gene_id, c.effect],
+            )
+            vcf_df = vcf_imp.import_as_dataframe("pool_1", vcf_path)
+            assert vcf_df is not None
+            self.assertIn(c.multi_isoform_impacts, vcf_df.columns)
+            self.assertEqual(
+                dict(zip(vcf_df[c.pos], vcf_df[c.multi_isoform_impacts], strict=True)),
+                {100: "Y", 200: "N", 300: "N"},
+            )
+
+            # Export to VCF and verify GVI_MULTI_ISOFORM_IMPACT INFO tag
+            tables = analysis.analyse_variants(vcf_df)
+            out_vcf = VcfExporter(
+                os.path.join(tmp, "out.vcf"),
+                provenance=vcf_imp.provenance,
+            ).export(tables)
+            with open(out_vcf, encoding="utf-8") as fh:
+                text = fh.read()
+            self.assertIn("##INFO=<ID=GVI_MULTI_ISOFORM_IMPACT,", text)
+            self.assertIn("GVI_MULTI_ISOFORM_IMPACT=Y", text)
+            self.assertIn("GVI_MULTI_ISOFORM_IMPACT=N", text)
+
+            # SnpEff TXT retains Y/N across multiple isoform lines for the same allele
+            txt_imp = SnpEffImporter(
+                data_filter=BooleanFilterTree([]),
+                select=[c.chromo, c.pos, c.ref, c.change, c.hh, c.gene_id, c.effect],
+            )
+            txt_df = txt_imp.import_as_dataframe("pool_1", txt_path)
+            assert txt_df is not None
+            self.assertIn(c.multi_isoform_impacts, txt_df.columns)
+            by_pos = txt_df.groupby(c.pos)[c.multi_isoform_impacts].apply(set).to_dict()
+            self.assertEqual(by_pos, {100: {"Y"}, 200: {"N"}})
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@
       "transcript_id",
       "effect",
       "effect_impact",
+      "multi_isoform_impacts",
       "pool",
       "sample"
     ],
@@ -30,6 +31,7 @@
         "AT1G00001.1",
         "NON_SYNONYMOUS_CODING",
         "MODERATE",
+        "N",
         "pool_1",
         "sample_a"
       ],
@@ -45,6 +47,7 @@
         "AT1G00002.1",
         "STOP_GAINED",
         "HIGH",
+        "N",
         "pool_1",
         "sample_a"
       ],
@@ -60,6 +63,7 @@
         "AT2G00010.1",
         "NON_SYNONYMOUS_CODING",
         "MODERATE",
+        "N",
         "pool_1",
         "sample_a"
       ],
@@ -75,6 +79,7 @@
         "AT1G00002.1",
         "STOP_GAINED",
         "HIGH",
+        "N",
         "pool_1",
         "sample_b"
       ],
@@ -90,6 +95,7 @@
         "AT3G12345.1",
         "NON_SYNONYMOUS_CODING",
         "MODERATE",
+        "N",
         "pool_1",
         "sample_b"
       ],
@@ -105,6 +111,7 @@
         "AT2G00010.1",
         "NON_SYNONYMOUS_CODING",
         "MODERATE",
+        "N",
         "pool_10",
         "sample_e"
       ],
@@ -120,6 +127,7 @@
         "ATMG00001.1",
         "STOP_GAINED",
         "HIGH",
+        "N",
         "pool_10",
         "sample_e"
       ],
@@ -135,6 +143,7 @@
         "AT1G00001.1",
         "NON_SYNONYMOUS_CODING",
         "MODERATE",
+        "N",
         "pool_2",
         "sample_c"
       ],
@@ -150,6 +159,7 @@
         "AT2G00010.1",
         "SPLICE_SITE_ACCEPTOR",
         "HIGH",
+        "N",
         "pool_2",
         "sample_c"
       ],
@@ -165,6 +175,7 @@
         "AT3G12345.1",
         "NON_SYNONYMOUS_CODING",
         "MODERATE",
+        "N",
         "pool_2",
         "sample_d"
       ],
@@ -180,6 +191,7 @@
         "AT3G12345.1",
         "NON_SYNONYMOUS_CODING",
         "MODERATE",
+        "N",
         "pool_2",
         "sample_d"
       ]
@@ -215,6 +227,7 @@
         "transcript_id",
         "effect",
         "effect_impact",
+        "multi_isoform_impacts",
         "pool",
         "sample",
         "flagged_gene",
@@ -238,6 +251,7 @@
           "AT1G00001.1",
           "NON_SYNONYMOUS_CODING",
           "MODERATE",
+          "N",
           "pool_1",
           "sample_a",
           false,
@@ -260,6 +274,7 @@
           "AT1G00001.1",
           "NON_SYNONYMOUS_CODING",
           "MODERATE",
+          "N",
           "pool_2",
           "sample_c",
           false,
@@ -282,6 +297,7 @@
           "AT3G12345.1",
           "NON_SYNONYMOUS_CODING",
           "MODERATE",
+          "N",
           "pool_1",
           "sample_b",
           true,
@@ -304,6 +320,7 @@
           "AT3G12345.1",
           "NON_SYNONYMOUS_CODING",
           "MODERATE",
+          "N",
           "pool_2",
           "sample_d",
           true,
@@ -329,6 +346,7 @@
         "transcript_id",
         "effect",
         "effect_impact",
+        "multi_isoform_impacts",
         "pool",
         "sample",
         "flagged_gene",
@@ -352,6 +370,7 @@
           "AT2G00010.1",
           "NON_SYNONYMOUS_CODING",
           "MODERATE",
+          "N",
           "pool_1",
           "sample_a",
           false,
@@ -374,6 +393,7 @@
           "AT2G00010.1",
           "SPLICE_SITE_ACCEPTOR",
           "HIGH",
+          "N",
           "pool_2",
           "sample_c",
           false,
@@ -396,6 +416,7 @@
           "AT2G00010.1",
           "NON_SYNONYMOUS_CODING",
           "MODERATE",
+          "N",
           "pool_10",
           "sample_e",
           false,
@@ -418,6 +439,7 @@
           "AT1G00002.1",
           "STOP_GAINED",
           "HIGH",
+          "N",
           "pool_1",
           "sample_a",
           true,
@@ -440,6 +462,7 @@
           "AT1G00002.1",
           "STOP_GAINED",
           "HIGH",
+          "N",
           "pool_1",
           "sample_b",
           true,
@@ -465,6 +488,7 @@
         "transcript_id",
         "effect",
         "effect_impact",
+        "multi_isoform_impacts",
         "pool",
         "sample",
         "flagged_gene",
@@ -488,6 +512,7 @@
           "AT1G00002.1",
           "STOP_GAINED",
           "HIGH",
+          "N",
           "pool_1",
           "sample_a",
           true,
@@ -510,6 +535,7 @@
           "AT1G00002.1",
           "STOP_GAINED",
           "HIGH",
+          "N",
           "pool_1",
           "sample_b",
           true,
@@ -535,6 +561,7 @@
         "transcript_id",
         "effect",
         "effect_impact",
+        "multi_isoform_impacts",
         "pool",
         "sample",
         "flagged_gene",
@@ -558,6 +585,7 @@
           "AT1G00002.1",
           "STOP_GAINED",
           "HIGH",
+          "N",
           "pool_1",
           "sample_a",
           true,
@@ -580,6 +608,7 @@
           "AT1G00002.1",
           "STOP_GAINED",
           "HIGH",
+          "N",
           "pool_1",
           "sample_b",
           true,
@@ -602,6 +631,7 @@
           "AT3G12345.1",
           "NON_SYNONYMOUS_CODING",
           "MODERATE",
+          "N",
           "pool_2",
           "sample_d",
           true,
@@ -624,6 +654,7 @@
           "ATMG00001.1",
           "STOP_GAINED",
           "HIGH",
+          "N",
           "pool_10",
           "sample_e",
           true,
@@ -649,6 +680,7 @@
         "transcript_id",
         "effect",
         "effect_impact",
+        "multi_isoform_impacts",
         "flagged_gene",
         "Pathway_A",
         "Pathway_B",
@@ -672,6 +704,7 @@
           "AT1G00001.1",
           "NON_SYNONYMOUS_CODING",
           "MODERATE",
+          "N",
           false,
           false,
           false,
@@ -694,6 +727,7 @@
           "AT1G00002.1",
           "STOP_GAINED",
           "HIGH",
+          "N",
           true,
           true,
           false,
@@ -716,6 +750,7 @@
           "AT2G00010.1",
           "NON_SYNONYMOUS_CODING",
           "MODERATE",
+          "N",
           false,
           false,
           false,
@@ -738,6 +773,7 @@
           "AT3G12345.1",
           "NON_SYNONYMOUS_CODING",
           "MODERATE",
+          "N",
           true,
           true,
           true,
@@ -763,6 +799,7 @@
         "transcript_id",
         "effect",
         "effect_impact",
+        "multi_isoform_impacts",
         "flagged_gene",
         "Pathway_A",
         "Pathway_B",
@@ -785,6 +822,7 @@
           "AT2G00010.1",
           "NON_SYNONYMOUS_CODING",
           "MODERATE",
+          "N",
           false,
           false,
           false,
@@ -806,6 +844,7 @@
           "ATMG00001.1",
           "STOP_GAINED",
           "HIGH",
+          "N",
           true,
           false,
           true,
@@ -830,6 +869,7 @@
         "transcript_id",
         "effect",
         "effect_impact",
+        "multi_isoform_impacts",
         "flagged_gene",
         "Pathway_A",
         "Pathway_B",
@@ -853,6 +893,7 @@
           "AT1G00001.1",
           "NON_SYNONYMOUS_CODING",
           "MODERATE",
+          "N",
           false,
           false,
           false,
@@ -875,6 +916,7 @@
           "AT2G00010.1",
           "SPLICE_SITE_ACCEPTOR",
           "HIGH",
+          "N",
           false,
           false,
           false,
@@ -897,6 +939,7 @@
           "AT3G12345.1",
           "NON_SYNONYMOUS_CODING",
           "MODERATE",
+          "N",
           true,
           true,
           true,
@@ -919,6 +962,7 @@
           "AT3G12345.1",
           "NON_SYNONYMOUS_CODING",
           "MODERATE",
+          "N",
           true,
           true,
           true,
@@ -949,33 +993,33 @@
     ],
     "sheets": [
       {
-        "autofilter_ref": "A1:T5",
+        "autofilter_ref": "A1:U5",
         "column_formats": {
-          "R": "0%"
+          "S": "0%"
         },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",
             "formula": [
-              "$O2>0"
+              "$P2>0"
             ],
-            "sqref": "A2:T5",
+            "sqref": "A2:U5",
             "type": "expression"
           },
           {
             "bg_color": "FFFFFA91",
             "formula": [
-              "$P2>0"
+              "$Q2>0"
             ],
-            "sqref": "A2:T5",
+            "sqref": "A2:U5",
             "type": "expression"
           },
           {
             "bg_color": "FFA9E894",
             "formula": [
-              "$Q2>0"
+              "$R2>0"
             ],
-            "sqref": "A2:T5",
+            "sqref": "A2:U5",
             "type": "expression"
           }
         ],
@@ -994,6 +1038,7 @@
             "Transcript_ID",
             "Effect",
             "Effect_Impact",
+            "Multiple Isoform Impacts",
             "Flagged Gene",
             "Pathway_A",
             "Pathway_B",
@@ -1016,6 +1061,7 @@
             "AT1G00001.1",
             "NON_SYNONYMOUS_CODING",
             "MODERATE",
+            "N",
             false,
             false,
             false,
@@ -1038,6 +1084,7 @@
             "AT1G00002.1",
             "STOP_GAINED",
             "HIGH",
+            "N",
             true,
             true,
             false,
@@ -1060,6 +1107,7 @@
             "AT2G00010.1",
             "NON_SYNONYMOUS_CODING",
             "MODERATE",
+            "N",
             false,
             false,
             false,
@@ -1082,6 +1130,7 @@
             "AT3G12345.1",
             "NON_SYNONYMOUS_CODING",
             "MODERATE",
+            "N",
             true,
             true,
             true,
@@ -1095,33 +1144,33 @@
         ]
       },
       {
-        "autofilter_ref": "A1:T5",
+        "autofilter_ref": "A1:U5",
         "column_formats": {
-          "R": "0%"
+          "S": "0%"
         },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",
             "formula": [
-              "$O2>0"
+              "$P2>0"
             ],
-            "sqref": "A2:T5",
+            "sqref": "A2:U5",
             "type": "expression"
           },
           {
             "bg_color": "FFFFFA91",
             "formula": [
-              "$P2>0"
+              "$Q2>0"
             ],
-            "sqref": "A2:T5",
+            "sqref": "A2:U5",
             "type": "expression"
           },
           {
             "bg_color": "FFA9E894",
             "formula": [
-              "$Q2>0"
+              "$R2>0"
             ],
-            "sqref": "A2:T5",
+            "sqref": "A2:U5",
             "type": "expression"
           }
         ],
@@ -1140,6 +1189,7 @@
             "Transcript_ID",
             "Effect",
             "Effect_Impact",
+            "Multiple Isoform Impacts",
             "Flagged Gene",
             "Pathway_A",
             "Pathway_B",
@@ -1162,6 +1212,7 @@
             "AT1G00001.1",
             "NON_SYNONYMOUS_CODING",
             "MODERATE",
+            "N",
             false,
             false,
             false,
@@ -1184,6 +1235,7 @@
             "AT2G00010.1",
             "SPLICE_SITE_ACCEPTOR",
             "HIGH",
+            "N",
             false,
             false,
             false,
@@ -1206,6 +1258,7 @@
             "AT3G12345.1",
             "NON_SYNONYMOUS_CODING",
             "MODERATE",
+            "N",
             true,
             true,
             true,
@@ -1228,6 +1281,7 @@
             "AT3G12345.1",
             "NON_SYNONYMOUS_CODING",
             "MODERATE",
+            "N",
             true,
             true,
             true,
@@ -1241,33 +1295,33 @@
         ]
       },
       {
-        "autofilter_ref": "A1:S3",
+        "autofilter_ref": "A1:T3",
         "column_formats": {
-          "R": "0%"
+          "S": "0%"
         },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",
             "formula": [
-              "$O2>0"
+              "$P2>0"
             ],
-            "sqref": "A2:S3",
+            "sqref": "A2:T3",
             "type": "expression"
           },
           {
             "bg_color": "FFFFFA91",
             "formula": [
-              "$P2>0"
+              "$Q2>0"
             ],
-            "sqref": "A2:S3",
+            "sqref": "A2:T3",
             "type": "expression"
           },
           {
             "bg_color": "FFA9E894",
             "formula": [
-              "$Q2>0"
+              "$R2>0"
             ],
-            "sqref": "A2:S3",
+            "sqref": "A2:T3",
             "type": "expression"
           }
         ],
@@ -1286,6 +1340,7 @@
             "Transcript_ID",
             "Effect",
             "Effect_Impact",
+            "Multiple Isoform Impacts",
             "Flagged Gene",
             "Pathway_A",
             "Pathway_B",
@@ -1307,6 +1362,7 @@
             "AT2G00010.1",
             "NON_SYNONYMOUS_CODING",
             "MODERATE",
+            "N",
             false,
             false,
             false,
@@ -1328,6 +1384,7 @@
             "ATMG00001.1",
             "STOP_GAINED",
             "HIGH",
+            "N",
             true,
             false,
             true,
@@ -1340,33 +1397,33 @@
         ]
       },
       {
-        "autofilter_ref": "A1:T5",
+        "autofilter_ref": "A1:U5",
         "column_formats": {
-          "T": "0%"
+          "U": "0%"
         },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",
             "formula": [
-              "$Q2>0"
+              "$R2>0"
             ],
-            "sqref": "A2:T5",
+            "sqref": "A2:U5",
             "type": "expression"
           },
           {
             "bg_color": "FFFFFA91",
             "formula": [
-              "$R2>0"
+              "$S2>0"
             ],
-            "sqref": "A2:T5",
+            "sqref": "A2:U5",
             "type": "expression"
           },
           {
             "bg_color": "FFA9E894",
             "formula": [
-              "$S2>0"
+              "$T2>0"
             ],
-            "sqref": "A2:T5",
+            "sqref": "A2:U5",
             "type": "expression"
           }
         ],
@@ -1385,6 +1442,7 @@
             "Transcript_ID",
             "Effect",
             "Effect_Impact",
+            "Multiple Isoform Impacts",
             "Pool",
             "Sample",
             "Flagged Gene",
@@ -1407,6 +1465,7 @@
             "AT1G00001.1",
             "NON_SYNONYMOUS_CODING",
             "MODERATE",
+            "N",
             "pool_1",
             "sample_a",
             false,
@@ -1429,6 +1488,7 @@
             "AT1G00001.1",
             "NON_SYNONYMOUS_CODING",
             "MODERATE",
+            "N",
             "pool_2",
             "sample_c",
             false,
@@ -1451,6 +1511,7 @@
             "AT3G12345.1",
             "NON_SYNONYMOUS_CODING",
             "MODERATE",
+            "N",
             "pool_1",
             "sample_b",
             true,
@@ -1473,6 +1534,7 @@
             "AT3G12345.1",
             "NON_SYNONYMOUS_CODING",
             "MODERATE",
+            "N",
             "pool_2",
             "sample_d",
             true,
@@ -1486,33 +1548,33 @@
         ]
       },
       {
-        "autofilter_ref": "A1:T3",
+        "autofilter_ref": "A1:U3",
         "column_formats": {
-          "T": "0%"
+          "U": "0%"
         },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",
             "formula": [
-              "$Q2>0"
+              "$R2>0"
             ],
-            "sqref": "A2:T3",
+            "sqref": "A2:U3",
             "type": "expression"
           },
           {
             "bg_color": "FFFFFA91",
             "formula": [
-              "$R2>0"
+              "$S2>0"
             ],
-            "sqref": "A2:T3",
+            "sqref": "A2:U3",
             "type": "expression"
           },
           {
             "bg_color": "FFA9E894",
             "formula": [
-              "$S2>0"
+              "$T2>0"
             ],
-            "sqref": "A2:T3",
+            "sqref": "A2:U3",
             "type": "expression"
           }
         ],
@@ -1531,6 +1593,7 @@
             "Transcript_ID",
             "Effect",
             "Effect_Impact",
+            "Multiple Isoform Impacts",
             "Pool",
             "Sample",
             "Flagged Gene",
@@ -1553,6 +1616,7 @@
             "AT1G00002.1",
             "STOP_GAINED",
             "HIGH",
+            "N",
             "pool_1",
             "sample_a",
             true,
@@ -1575,6 +1639,7 @@
             "AT1G00002.1",
             "STOP_GAINED",
             "HIGH",
+            "N",
             "pool_1",
             "sample_b",
             true,
@@ -1588,33 +1653,33 @@
         ]
       },
       {
-        "autofilter_ref": "A1:T6",
+        "autofilter_ref": "A1:U6",
         "column_formats": {
-          "T": "0%"
+          "U": "0%"
         },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",
             "formula": [
-              "$Q2>0"
+              "$R2>0"
             ],
-            "sqref": "A2:T6",
+            "sqref": "A2:U6",
             "type": "expression"
           },
           {
             "bg_color": "FFFFFA91",
             "formula": [
-              "$R2>0"
+              "$S2>0"
             ],
-            "sqref": "A2:T6",
+            "sqref": "A2:U6",
             "type": "expression"
           },
           {
             "bg_color": "FFA9E894",
             "formula": [
-              "$S2>0"
+              "$T2>0"
             ],
-            "sqref": "A2:T6",
+            "sqref": "A2:U6",
             "type": "expression"
           }
         ],
@@ -1633,6 +1698,7 @@
             "Transcript_ID",
             "Effect",
             "Effect_Impact",
+            "Multiple Isoform Impacts",
             "Pool",
             "Sample",
             "Flagged Gene",
@@ -1655,6 +1721,7 @@
             "AT2G00010.1",
             "NON_SYNONYMOUS_CODING",
             "MODERATE",
+            "N",
             "pool_1",
             "sample_a",
             false,
@@ -1677,6 +1744,7 @@
             "AT2G00010.1",
             "SPLICE_SITE_ACCEPTOR",
             "HIGH",
+            "N",
             "pool_2",
             "sample_c",
             false,
@@ -1699,6 +1767,7 @@
             "AT2G00010.1",
             "NON_SYNONYMOUS_CODING",
             "MODERATE",
+            "N",
             "pool_10",
             "sample_e",
             false,
@@ -1721,6 +1790,7 @@
             "AT1G00002.1",
             "STOP_GAINED",
             "HIGH",
+            "N",
             "pool_1",
             "sample_a",
             true,
@@ -1743,6 +1813,7 @@
             "AT1G00002.1",
             "STOP_GAINED",
             "HIGH",
+            "N",
             "pool_1",
             "sample_b",
             true,
@@ -1756,33 +1827,33 @@
         ]
       },
       {
-        "autofilter_ref": "A1:T5",
+        "autofilter_ref": "A1:U5",
         "column_formats": {
-          "T": "0%"
+          "U": "0%"
         },
         "conditional_formatting": [
           {
             "bg_color": "FF808080",
             "formula": [
-              "$Q2>0"
+              "$R2>0"
             ],
-            "sqref": "A2:T5",
+            "sqref": "A2:U5",
             "type": "expression"
           },
           {
             "bg_color": "FFFFFA91",
             "formula": [
-              "$R2>0"
+              "$S2>0"
             ],
-            "sqref": "A2:T5",
+            "sqref": "A2:U5",
             "type": "expression"
           },
           {
             "bg_color": "FFA9E894",
             "formula": [
-              "$S2>0"
+              "$T2>0"
             ],
-            "sqref": "A2:T5",
+            "sqref": "A2:U5",
             "type": "expression"
           }
         ],
@@ -1801,6 +1872,7 @@
             "Transcript_ID",
             "Effect",
             "Effect_Impact",
+            "Multiple Isoform Impacts",
             "Pool",
             "Sample",
             "Flagged Gene",
@@ -1823,6 +1895,7 @@
             "AT1G00002.1",
             "STOP_GAINED",
             "HIGH",
+            "N",
             "pool_1",
             "sample_a",
             true,
@@ -1845,6 +1918,7 @@
             "AT1G00002.1",
             "STOP_GAINED",
             "HIGH",
+            "N",
             "pool_1",
             "sample_b",
             true,
@@ -1867,6 +1941,7 @@
             "AT3G12345.1",
             "NON_SYNONYMOUS_CODING",
             "MODERATE",
+            "N",
             "pool_2",
             "sample_d",
             true,
@@ -1889,6 +1964,7 @@
             "ATMG00001.1",
             "STOP_GAINED",
             "HIGH",
+            "N",
             "pool_10",
             "sample_e",
             true,

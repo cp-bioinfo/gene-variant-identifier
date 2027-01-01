@@ -108,6 +108,41 @@ export function parseSnpEffText(
     rawRows.push(row);
   });
 
+  // Compute Multiple Isoform Impacts (Y/N) across raw rows in this file before filtering
+  const presentCols = new Set(useIndices.map((u) => u.key));
+  const keyCols = [COL.chromo, COL.pos, COL.ref, COL.change].filter((k) => presentCols.has(k));
+  if (keyCols.length > 0 && (presentCols.has(COL.effect) || presentCols.has(COL.effect_impact))) {
+    const sigsByAllele = new Map<string, Set<string>>();
+    const rowKeys: string[] = new Array(rawRows.length);
+    for (let i = 0; i < rawRows.length; i++) {
+      const r = rawRows[i];
+      const alleleKey = keyCols.map((k) => String(r[k] ?? "")).join("\0");
+      rowKeys[i] = alleleKey;
+      const impS = presentCols.has(COL.effect_impact)
+        ? String(r[COL.effect_impact] ?? "").trim().toUpperCase()
+        : "";
+      const effS = presentCols.has(COL.effect)
+        ? String(r[COL.effect] ?? "").trim().toUpperCase()
+        : "";
+      if (impS || effS) {
+        let set = sigsByAllele.get(alleleKey);
+        if (!set) {
+          set = new Set();
+          sigsByAllele.set(alleleKey, set);
+        }
+        set.add(`${impS}\u001f${effS}`);
+      }
+    }
+    for (let i = 0; i < rawRows.length; i++) {
+      const count = sigsByAllele.get(rowKeys[i])?.size ?? 0;
+      rawRows[i][COL.multi_isoform_impacts] = count > 1 ? "Y" : "N";
+    }
+  } else {
+    for (const r of rawRows) {
+      r[COL.multi_isoform_impacts] = "N";
+    }
+  }
+
   const inputRows = rawRows.length;
   let filteredRows = rawRows;
   let audits: readonly RuleAudit[] = [];
@@ -118,9 +153,13 @@ export function parseSnpEffText(
   }
 
   const selectCols = options.select && options.select.length > 0 ? options.select : null;
+  const extraMulti =
+    selectCols && !selectCols.includes(COL.multi_isoform_impacts)
+      ? [COL.multi_isoform_impacts]
+      : [];
   const finalCols = selectCols
-    ? [...selectCols, COL.pool, COL.sample]
-    : [...useIndices.map((u) => u.key), COL.pool, COL.sample];
+    ? [...selectCols, ...extraMulti, COL.pool, COL.sample]
+    : [...useIndices.map((u) => u.key), COL.multi_isoform_impacts, COL.pool, COL.sample];
 
   const projectedRows = selectCols
     ? filteredRows.map((row) => {

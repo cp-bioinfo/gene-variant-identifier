@@ -140,11 +140,17 @@ class VcfImporter:
                 return None
 
             impact_idx: int | None = None
+            effect_idx: int | None = None
             for field_i, field_name in enumerate(eff_fields):
                 norm_field = c.LOOKUP.get(field_name)
-                if norm_field == c.effect_impact or field_name.lower() == "annotation_impact":
+                if impact_idx is None and (
+                    norm_field == c.effect_impact or field_name.lower() == "annotation_impact"
+                ):
                     impact_idx = field_i
-                    break
+                if effect_idx is None and (
+                    norm_field == c.effect or field_name.lower() == "annotation"
+                ):
+                    effect_idx = field_i
 
             def _parse_effect_entry(entry: str) -> list[str | None]:
                 a: list[str | None] = [
@@ -156,9 +162,9 @@ class VcfImporter:
                     a = a[:num_eff_field]
                 return a
 
-            def split_effects(eff, alt=None):
+            def split_effects(eff, alt=None) -> tuple[list[str | None], str]:
                 if not eff:
-                    return [None] * num_eff_field
+                    return [None] * num_eff_field, "N"
                 candidates = list(eff)
                 if alt is not None and len(candidates) > 1:
                     alt_prefix = f"{alt}|"
@@ -166,14 +172,31 @@ class VcfImporter:
                     if alt_matches:
                         candidates = alt_matches
                 parsed = [_parse_effect_entry(entry) for entry in candidates]
+
+                signatures: set[tuple[str, str]] = set()
+                for fields in parsed:
+                    imp_s = (
+                        (fields[impact_idx] or "").strip().upper()
+                        if impact_idx is not None
+                        else ""
+                    )
+                    eff_s = (
+                        (fields[effect_idx] or "").strip().upper()
+                        if effect_idx is not None
+                        else ""
+                    )
+                    if imp_s or eff_s:
+                        signatures.add((imp_s, eff_s))
+                has_multi_isoform = "Y" if len(signatures) > 1 else "N"
+
                 if impact_idx is not None and len(parsed) > 1:
 
                     def _severity(fields: list[str | None]) -> int:
                         raw_imp = fields[impact_idx]
                         return _IMPACT_RANK.get(raw_imp.upper(), 4) if raw_imp else 4
 
-                    return min(parsed, key=_severity)
-                return parsed[0]
+                    return min(parsed, key=_severity), has_multi_isoform
+                return parsed[0], has_multi_isoform
 
             raw_columns = [
                 c.chromo,
@@ -183,6 +206,7 @@ class VcfImporter:
                 c.change_type,
                 c.hh,
                 *eff_fields,
+                c.multi_isoform_impacts,
                 c.sample,
             ]
 
@@ -217,7 +241,7 @@ class VcfImporter:
                     for i, alt in enumerate(alts):
                         alt_idx = i + 1
                         _type = _resolve_type(raw_types, i)
-                        effects = split_effects(raw_eff, alt=alt)
+                        effects, multi_isoform = split_effects(raw_eff, alt=alt)
                         for sample in rec.samples:
                             sample_data = rec.samples[sample]
                             if has_format_gt and "GT" in sample_data:
@@ -241,6 +265,7 @@ class VcfImporter:
                                 _type,
                                 hh,
                                 *effects,
+                                multi_isoform,
                                 sample,
                             )
 
@@ -333,7 +358,12 @@ class VcfImporter:
                 logger.warning("config filter removes all incoming rows: %s", filename)
 
         if self._select:
-            df = df[[*self._select, *to_add.keys(), c.sample]].copy()
+            extra_multi = (
+                [c.multi_isoform_impacts]
+                if c.multi_isoform_impacts not in self._select
+                else []
+            )
+            df = df[[*self._select, *extra_multi, *to_add.keys(), c.sample]].copy()
 
         for col in df.columns:
             if isinstance(df[col].dtype, pd.CategoricalDtype):

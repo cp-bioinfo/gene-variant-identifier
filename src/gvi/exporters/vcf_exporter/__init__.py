@@ -43,6 +43,12 @@ _GVI_INFO_DEFINITIONS = (
     ("GVI_GENE_HOM_RATIO", 1, "Float", "Fraction of homozygous hits for this gene"),
     ("GVI_FLAGGED", 0, "Flag", "Variant gene appears in flagged-genes workbook"),
     (
+        "GVI_MULTI_ISOFORM_IMPACT",
+        1,
+        "String",
+        "Whether multiple distinct isoform impacts exist for this allele (Y/N)",
+    ),
+    (
         "GVI_CATEGORY",
         ".",
         "String",
@@ -66,6 +72,7 @@ class _VariantAnnotation:
     cand_gene: int = 0
     hom_ratio: float | None = None
     flagged: bool = False
+    multi_isoform: bool = False
 
     def categories(self) -> list[str]:
         cats: list[str] = []
@@ -124,6 +131,7 @@ def _collect_variant_annotations(
         has_cg = c.cand_gene in df.columns
         has_hr = c.cand_gene_hom_ratio in df.columns
         has_fl = c.flagged_gene in df.columns
+        has_mi = c.multi_isoform_impacts in df.columns
         has_pool = c.pool in df.columns
 
         for row in df.to_dict(orient="records"):
@@ -149,6 +157,8 @@ def _collect_variant_annotations(
                     entry.hom_ratio = float(val)
             if has_fl and bool(row[c.flagged_gene]):
                 entry.flagged = True
+            if has_mi and str(row[c.multi_isoform_impacts]).strip().upper() == "Y":
+                entry.multi_isoform = True
 
     return annotations
 
@@ -359,6 +369,7 @@ class VcfExporter:
                 cp = max(a.cand_pos for a in annos)
                 cg = max(a.cand_gene for a in annos)
                 flagged = any(a.flagged for a in annos)
+                multi_isoform = any(a.multi_isoform for a in annos)
                 ratios = [a.hom_ratio for a in annos if a.hom_ratio is not None]
                 combined_anno = _VariantAnnotation(
                     pools=pools,
@@ -367,6 +378,7 @@ class VcfExporter:
                     cand_gene=cg,
                     hom_ratio=ratios[0] if ratios else None,
                     flagged=flagged,
+                    multi_isoform=multi_isoform,
                 )
 
                 if pools:
@@ -378,6 +390,7 @@ class VcfExporter:
                     out_rec.info["GVI_GENE_HOM_RATIO"] = round(combined_anno.hom_ratio, 6)
                 if flagged:
                     out_rec.info["GVI_FLAGGED"] = True
+                out_rec.info["GVI_MULTI_ISOFORM_IMPACT"] = "Y" if multi_isoform else "N"
                 out_rec.info["GVI_CATEGORY"] = tuple(combined_anno.categories())
 
                 for sample_name in merged_samples:

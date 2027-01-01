@@ -15,6 +15,7 @@ const GVI_INFO_HEADERS = [
   '##INFO=<ID=GVI_CAND_GENE,Number=1,Type=Integer,Description="Distinct samples minus one sharing gene_id across all pools">',
   '##INFO=<ID=GVI_GENE_HOM_RATIO,Number=1,Type=Float,Description="Fraction of homozygous hits for this gene">',
   '##INFO=<ID=GVI_FLAGGED,Number=0,Type=Flag,Description="Variant gene appears in flagged-genes workbook">',
+  '##INFO=<ID=GVI_MULTI_ISOFORM_IMPACT,Number=1,Type=String,Description="Whether multiple distinct isoform impacts exist for this allele (Y/N)">',
   '##INFO=<ID=GVI_CATEGORY,Number=.,Type=String,Description="GVI summary classification(s): Background, Candidate_Positional, Candidate_Gene, Flagged_Gene">',
 ];
 
@@ -32,6 +33,7 @@ interface VariantAnno {
   candGene: number;
   homRatio: number | null;
   flagged: boolean;
+  multiIsoform: boolean;
 }
 
 function normChrom(chrom: string): string {
@@ -79,6 +81,7 @@ export function exportAnalysisToVcf(
           candGene: 0,
           homRatio: null,
           flagged: false,
+          multiIsoform: false,
         };
         annotations.set(key, anno);
       }
@@ -90,6 +93,9 @@ export function exportAnalysisToVcf(
         anno.homRatio = Number(row[COL.cand_gene_hom_ratio]);
       }
       if (Boolean(row[COL.flagged_gene])) anno.flagged = true;
+      if (String(row[COL.multi_isoform_impacts] ?? "").trim().toUpperCase() === "Y") {
+        anno.multiIsoform = true;
+      }
     }
   }
 
@@ -114,6 +120,7 @@ const GVI_INFO_KEYS = new Set([
   "GVI_CAND_GENE",
   "GVI_GENE_HOM_RATIO",
   "GVI_FLAGGED",
+  "GVI_MULTI_ISOFORM_IMPACT",
   "GVI_CATEGORY",
 ]);
 
@@ -261,6 +268,7 @@ const GVI_INFO_KEYS = new Set([
       candGene: Math.max(...entry.annos.map((a) => a.candGene)),
       homRatio: entry.annos.find((a) => a.homRatio !== null)?.homRatio ?? null,
       flagged: entry.annos.some((a) => a.flagged),
+      multiIsoform: entry.annos.some((a) => a.multiIsoform),
     };
 
     const infoEntries: string[] = [];
@@ -277,6 +285,7 @@ const GVI_INFO_KEYS = new Set([
       infoEntries.push(`GVI_GENE_HOM_RATIO=${Number(combined.homRatio.toFixed(6))}`);
     }
     if (combined.flagged) infoEntries.push("GVI_FLAGGED");
+    infoEntries.push(`GVI_MULTI_ISOFORM_IMPACT=${combined.multiIsoform ? "Y" : "N"}`);
     infoEntries.push(`GVI_CATEGORY=${categoriesFor(combined).join(",")}`);
 
     const fmtKeys = entry.formatKeys.length > 0 ? entry.formatKeys : ["GT"];

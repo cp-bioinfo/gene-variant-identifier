@@ -43,6 +43,7 @@ custom_int_id = "custom_int_id"
 
 pool = "pool"
 sample = "sample"
+multi_isoform_impacts = "multi_isoform_impacts"
 background = "background"
 cand_pos = "cand_pos"
 cand_gene = "cand_gene"
@@ -93,6 +94,7 @@ COLUMNS = {
     # output
     pool: ColumnMeta("Pool", CATEGORY, None, None, None),
     sample: ColumnMeta("Sample", CATEGORY, None, None, None),
+    multi_isoform_impacts: ColumnMeta("Multiple Isoform Impacts", OBJECT, None, None, "N"),
     background: ColumnMeta("Background", UINT64, None, None, UINT64_DEFAULT),
     cand_pos: ColumnMeta("Candidate: Positional", UINT64, None, None, UINT64_DEFAULT),
     cand_gene: ColumnMeta("Candidate: Gene", UINT64, None, None, UINT64_DEFAULT),

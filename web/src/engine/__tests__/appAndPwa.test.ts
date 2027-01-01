@@ -238,7 +238,7 @@ describe("Demo datasets, YAML/Flagged-Genes round-trips, and PWA security config
     expect(isSnpEffText("# Chromo\ttoString\nchr1\tfoo\n")).toBe(true);
     const snpeffParsed = parseSnpEffText("pool_1", "proto.txt", "# Chromo\ttoString\nchr1\tfoo\n");
     expect(snpeffParsed?.rows).toHaveLength(1);
-    expect(snpeffParsed?.columns).toEqual(["chromo", "pool", "sample"]);
+    expect(snpeffParsed?.columns).toEqual(["chromo", "multi_isoform_impacts", "pool", "sample"]);
 
     const protoTree = new BooleanFilterTree([
       { name: "ProtoLookup", include: { column: "toString", ne: "x" } },

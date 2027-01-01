@@ -225,13 +225,20 @@ export function parseVcfText(
 
   const normalizedEffFields = normalizeColumns(effFields);
   let impactIdx: number | null = null;
+  let effectIdx: number | null = null;
   for (let i = 0; i < effFields.length; i++) {
     if (
-      normalizedEffFields[i] === COL.effect_impact ||
-      effFields[i].toLowerCase() === "annotation_impact"
+      impactIdx === null &&
+      (normalizedEffFields[i] === COL.effect_impact ||
+        effFields[i].toLowerCase() === "annotation_impact")
     ) {
       impactIdx = i;
-      break;
+    }
+    if (
+      effectIdx === null &&
+      (normalizedEffFields[i] === COL.effect || effFields[i].toLowerCase() === "annotation")
+    ) {
+      effectIdx = i;
     }
   }
 
@@ -244,8 +251,13 @@ export function parseVcfText(
     return parts.slice(0, numEffField);
   };
 
-  const splitEffects = (effRaw: string | true | undefined, alt: string): (string | null)[] => {
-    if (!effRaw || effRaw === true) return new Array<null>(numEffField).fill(null);
+  const splitEffects = (
+    effRaw: string | true | undefined,
+    alt: string,
+  ): { fields: (string | null)[]; multiIsoform: "Y" | "N" } => {
+    if (!effRaw || effRaw === true) {
+      return { fields: new Array<null>(numEffField).fill(null), multiIsoform: "N" };
+    }
     let candidates = effRaw.split(",");
     if (candidates.length > 1) {
       const prefix = `${alt}|`;
@@ -253,6 +265,15 @@ export function parseVcfText(
       if (altMatches.length > 0) candidates = altMatches;
     }
     const parsed = candidates.map(parseEffectEntry);
+
+    const signatures = new Set<string>();
+    for (const entry of parsed) {
+      const impS = impactIdx !== null ? (entry[impactIdx] ?? "").trim().toUpperCase() : "";
+      const effS = effectIdx !== null ? (entry[effectIdx] ?? "").trim().toUpperCase() : "";
+      if (impS || effS) signatures.add(`${impS}\u001f${effS}`);
+    }
+    const multiIsoform: "Y" | "N" = signatures.size > 1 ? "Y" : "N";
+
     if (impactIdx !== null && parsed.length > 1) {
       const idx = impactIdx;
       let best = parsed[0];
@@ -265,9 +286,9 @@ export function parseVcfText(
           bestRank = rank;
         }
       }
-      return best;
+      return { fields: best, multiIsoform };
     }
-    return parsed[0];
+    return { fields: parsed[0], multiIsoform };
   };
 
   const resolveType = (rawTypes: string | true | undefined, idx: number): string => {
@@ -285,6 +306,7 @@ export function parseVcfText(
     COL.change_type,
     COL.hh,
     ...effFields,
+    COL.multi_isoform_impacts,
     COL.sample,
   ];
   const normalizedColumns = normalizeColumns(rawColumns);
@@ -364,7 +386,7 @@ export function parseVcfText(
         const alt = alts[aIdx];
         const altNum = aIdx + 1;
         const vtype = resolveType(infoMap[typeInfoKey], aIdx);
-        const effects = splitEffects(infoMap[effInfoKey], alt);
+        const { fields: effects, multiIsoform } = splitEffects(infoMap[effInfoKey], alt);
 
         for (const sample of samples) {
           let hh = infoHh;
@@ -394,7 +416,17 @@ export function parseVcfText(
               `Row count exceeded limit (${limits.maxTotalRows} rows) while parsing ${filename}.`,
             );
           }
-          const values: CellValue[] = [normChrom, pos, ref, alt, vtype, hh, ...effects, sample];
+          const values: CellValue[] = [
+            normChrom,
+            pos,
+            ref,
+            alt,
+            vtype,
+            hh,
+            ...effects,
+            multiIsoform,
+            sample,
+          ];
           const row: VariantRow = {};
           for (let cIdx = 0; cIdx < resolvedColumns.length; cIdx++) {
             const col = resolvedColumns[cIdx];
@@ -484,8 +516,12 @@ export function parseVcfText(
   }
 
   const selectCols = options.select && options.select.length > 0 ? options.select : null;
+  const extraMulti =
+    selectCols && !selectCols.includes(COL.multi_isoform_impacts)
+      ? [COL.multi_isoform_impacts]
+      : [];
   const finalCols = selectCols
-    ? [...selectCols, COL.pool, COL.sample]
+    ? [...selectCols, ...extraMulti, COL.pool, COL.sample]
     : [...columnsPresent, COL.pool];
 
   const projectedRows = selectCols
