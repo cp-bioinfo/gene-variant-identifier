@@ -2,10 +2,10 @@
  * Exact-parity multi-pool variant analysis engine mirroring `src/gvi/analysis.py`.
  *
  * Confirmed domain invariants:
- * - `background`: distinct pools - 1 sharing `(chromo, pos)`
- * - `cand_pos`: distinct samples - 1 sharing `(pool, chromo, pos)` WITHIN each pool
- * - `cand_gene`: distinct samples - 1 sharing `gene_id` ACROSS all pools
- * - `cand_gene_hom_ratio`: fraction of rows per `gene_id` matching `homValue` (omitted if absent)
+ * - `background`: distinct pools - 1 sharing canonical `(chromo, pos, ref, alt)` (IUPAC het-aware)
+ * - `cand_pos`: distinct samples - 1 sharing canonical `(pool, chromo, pos, ref, alt)` WITHIN each pool
+ * - `cand_gene`: distinct samples - 1 sharing `gene_id` ACROSS non-background rows (0 on background rows)
+ * - `cand_gene_hom_ratio`: fraction of non-background rows per `gene_id` matching `homValue` (omitted if absent)
  * - Pool sheet order: natural sort (`natsortCompare`)
  * - Row sort: `chromo` lexical ascending, `pos` numeric ascending, `hh` lexical descending (`Hom` > `Het`)
  */
@@ -20,6 +20,31 @@ import {
   type VariantRow,
 } from "./columns.ts";
 import type { FlaggedGenesTable } from "./flaggedGenes.ts";
+
+const IUPAC_AMBIGUITY: Readonly<Record<string, readonly string[]>> = {
+  R: ["A", "G"],
+  Y: ["C", "T"],
+  S: ["C", "G"],
+  W: ["A", "T"],
+  K: ["G", "T"],
+  M: ["A", "C"],
+  B: ["C", "G", "T"],
+  D: ["A", "G", "T"],
+  H: ["A", "C", "T"],
+  V: ["A", "C", "G"],
+  N: ["A", "C", "G", "T"],
+};
+
+export function canonicalAltAllele(ref: CellValue | undefined, change: CellValue | undefined): string {
+  const refS = ref === null || ref === undefined ? "" : String(ref).trim().toUpperCase();
+  const chgS = change === null || change === undefined ? "" : String(change).trim().toUpperCase();
+  if (refS.length === 1 && chgS.length === 1 && Object.hasOwn(IUPAC_AMBIGUITY, chgS)) {
+    const implied = IUPAC_AMBIGUITY[chgS].filter((base) => base !== refS);
+    if (implied.length === 1) return implied[0];
+    if (implied.length > 1) return implied.join("/");
+  }
+  return chgS;
+}
 
 export interface DataTable {
   readonly columns: readonly string[];
@@ -92,25 +117,22 @@ export function analyseVariants(
     }
   }
 
-  // 2. Background mutations: distinct pools - 1 per (chromo, pos)
+  // 2. Background & Candidate Positional mutations keyed by canonical (ref, alt)
+  const hasAlleleCols = baseCols.includes(COL.ref) && baseCols.includes(COL.change);
   const poolsByPos = new Map<string, Set<string>>();
-  // 3. Candidate positional mutations: distinct samples - 1 per (pool, chromo, pos) WITHIN pool
   const samplesByPoolPos = new Map<string, Set<string>>();
-  // 4. Candidate gene mutations: distinct samples - 1 per gene_id ACROSS all pools
-  const samplesByGene = new Map<string, Set<string>>();
-  // 5. Candidate gene homozygosity ratio
-  const hhCountsByGene = new Map<string, { hom: number; total: number }>();
-  const observedHh = new Set<string>();
 
   for (const row of enrichedRows) {
     const chromo = String(row[COL.chromo] ?? "");
     const pos = String(row[COL.pos] ?? "");
     const pool = String(row[COL.pool] ?? "");
     const sample = String(row[COL.sample] ?? "");
-    const geneId = String(row[COL.gene_id] ?? "");
-    const hhVal = row[COL.hh] !== null && row[COL.hh] !== undefined ? String(row[COL.hh]) : null;
 
-    const bgKey = `${chromo}\0${pos}`;
+    const alleleSuffix = hasAlleleCols
+      ? `\0${String(row[COL.ref] ?? "").trim().toUpperCase()}\0${canonicalAltAllele(row[COL.ref], row[COL.change])}`
+      : "";
+
+    const bgKey = `${chromo}\0${pos}${alleleSuffix}`;
     let poolSet = poolsByPos.get(bgKey);
     if (!poolSet) {
       poolSet = new Set();
@@ -118,13 +140,37 @@ export function analyseVariants(
     }
     poolSet.add(pool);
 
-    const cpKey = `${pool}\0${chromo}\0${pos}`;
+    const cpKey = `${pool}\0${chromo}\0${pos}${alleleSuffix}`;
     let posSampleSet = samplesByPoolPos.get(cpKey);
     if (!posSampleSet) {
       posSampleSet = new Set();
       samplesByPoolPos.set(cpKey, posSampleSet);
     }
     posSampleSet.add(sample);
+  }
+
+  for (const row of enrichedRows) {
+    const chromo = String(row[COL.chromo] ?? "");
+    const pos = String(row[COL.pos] ?? "");
+    const pool = String(row[COL.pool] ?? "");
+    const alleleSuffix = hasAlleleCols
+      ? `\0${String(row[COL.ref] ?? "").trim().toUpperCase()}\0${canonicalAltAllele(row[COL.ref], row[COL.change])}`
+      : "";
+
+    row[COL.background] = (poolsByPos.get(`${chromo}\0${pos}${alleleSuffix}`)?.size ?? 1) - 1;
+    row[COL.cand_pos] = (samplesByPoolPos.get(`${pool}\0${chromo}\0${pos}${alleleSuffix}`)?.size ?? 1) - 1;
+  }
+
+  // 3. Candidate gene mutations & homozygosity ratio strictly over non-background rows
+  const samplesByGene = new Map<string, Set<string>>();
+  const hhCountsByGene = new Map<string, { hom: number; total: number }>();
+  const observedHh = new Set<string>();
+
+  for (const row of enrichedRows) {
+    if (Number(row[COL.background] ?? 0) > 0) continue;
+    const sample = String(row[COL.sample] ?? "");
+    const geneId = String(row[COL.gene_id] ?? "");
+    const hhVal = row[COL.hh] !== null && row[COL.hh] !== undefined ? String(row[COL.hh]) : null;
 
     let geneSampleSet = samplesByGene.get(geneId);
     if (!geneSampleSet) {
@@ -152,18 +198,14 @@ export function analyseVariants(
   }
 
   for (const row of enrichedRows) {
-    const chromo = String(row[COL.chromo] ?? "");
-    const pos = String(row[COL.pos] ?? "");
-    const pool = String(row[COL.pool] ?? "");
     const geneId = String(row[COL.gene_id] ?? "");
-
-    row[COL.background] = (poolsByPos.get(`${chromo}\0${pos}`)?.size ?? 1) - 1;
-    row[COL.cand_pos] = (samplesByPoolPos.get(`${pool}\0${chromo}\0${pos}`)?.size ?? 1) - 1;
-    row[COL.cand_gene] = (samplesByGene.get(geneId)?.size ?? 1) - 1;
+    const isBg = Number(row[COL.background] ?? 0) > 0;
+    row[COL.cand_gene] = isBg ? 0 : Math.max(0, (samplesByGene.get(geneId)?.size ?? 1) - 1);
 
     if (hasHomValue) {
       const stat = hhCountsByGene.get(geneId);
-      row[COL.cand_gene_hom_ratio] = stat && stat.total > 0 ? roundRatio(stat.hom / stat.total) : 0;
+      row[COL.cand_gene_hom_ratio] =
+        stat && stat.total > 0 ? roundRatio(stat.hom / stat.total) : null;
     }
   }
 

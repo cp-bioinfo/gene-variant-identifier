@@ -27,6 +27,13 @@ import {
 const INFO_LIST_RE = /^.*: '(.+)'\s*$/;
 const INFO_SEP_RE = /[|(]/;
 
+const IMPACT_RANK: Readonly<Record<string, number>> = {
+  HIGH: 0,
+  MODERATE: 1,
+  LOW: 2,
+  MODIFIER: 3,
+};
+
 export interface RawVcfRecord {
   readonly chrom: string;
   readonly normChrom: string;
@@ -194,7 +201,8 @@ export function parseVcfText(
 
   let homInfoKey: string | null = null;
   if (infoDefs.has("HOM")) homInfoKey = "HOM";
-  if (!homInfoKey) return null;
+  const hasFormatGt = formatIds.includes("GT");
+  if (!homInfoKey && !hasFormatGt) return null;
 
   let effInfoKey: string | null = null;
   for (const id of ["EFF", "ANN"]) {
@@ -215,27 +223,51 @@ export function parseVcfText(
   if (effFields.length === 0) return null;
   const numEffField = effFields.length;
 
-  const splitEffects = (effRaw: string | true | undefined, alt: string): (string | null)[] => {
-    if (!effRaw || effRaw === true) return new Array<null>(numEffField).fill(null);
-    const entries = effRaw.split(",");
-    let selected = entries[0];
-    if (entries.length > 1) {
-      const prefix = `${alt}|`;
-      for (const entry of entries) {
-        if (entry.startsWith(prefix)) {
-          selected = entry;
-          break;
-        }
-      }
+  const normalizedEffFields = normalizeColumns(effFields);
+  let impactIdx: number | null = null;
+  for (let i = 0; i < effFields.length; i++) {
+    if (
+      normalizedEffFields[i] === COL.effect_impact ||
+      effFields[i].toLowerCase() === "annotation_impact"
+    ) {
+      impactIdx = i;
+      break;
     }
-    const parts: (string | null)[] = selected
-      .split(INFO_SEP_RE)
-      .map((s) => {
-        const cleaned = s.replace(/^[ )]+|[ )]+$/g, "");
-        return cleaned === "" ? null : cleaned;
-      });
+  }
+
+  const parseEffectEntry = (entry: string): (string | null)[] => {
+    const parts: (string | null)[] = entry.split(INFO_SEP_RE).map((s) => {
+      const cleaned = s.replace(/^[ )]+|[ )]+$/g, "");
+      return cleaned === "" ? null : cleaned;
+    });
     while (parts.length < numEffField) parts.push(null);
     return parts.slice(0, numEffField);
+  };
+
+  const splitEffects = (effRaw: string | true | undefined, alt: string): (string | null)[] => {
+    if (!effRaw || effRaw === true) return new Array<null>(numEffField).fill(null);
+    let candidates = effRaw.split(",");
+    if (candidates.length > 1) {
+      const prefix = `${alt}|`;
+      const altMatches = candidates.filter((entry) => entry.startsWith(prefix));
+      if (altMatches.length > 0) candidates = altMatches;
+    }
+    const parsed = candidates.map(parseEffectEntry);
+    if (impactIdx !== null && parsed.length > 1) {
+      const idx = impactIdx;
+      let best = parsed[0];
+      let bestRank = best[idx] ? (IMPACT_RANK[best[idx]!.toUpperCase()] ?? 4) : 4;
+      for (let i = 1; i < parsed.length; i++) {
+        const cur = parsed[i];
+        const rank = cur[idx] ? (IMPACT_RANK[cur[idx]!.toUpperCase()] ?? 4) : 4;
+        if (rank < bestRank) {
+          best = cur;
+          bestRank = rank;
+        }
+      }
+      return best;
+    }
+    return parsed[0];
   };
 
   const resolveType = (rawTypes: string | true | undefined, idx: number): string => {
@@ -320,18 +352,43 @@ export function parseVcfText(
         sampleValues,
       });
 
-      const homVal = infoMap[homInfoKey];
+      const homVal = homInfoKey !== null ? infoMap[homInfoKey] : undefined;
       const isHom =
         homVal === true ||
         (typeof homVal === "string" && homVal !== "0" && homVal.toLowerCase() !== "false");
-      const hh = isHom ? "Hom" : "Het";
+      const infoHh = isHom ? "Hom" : "Het";
+      const fmtKeys = formatRaw ? formatRaw.split(":") : [];
+      const gtIdx = hasFormatGt ? fmtKeys.indexOf("GT") : -1;
 
       for (let aIdx = 0; aIdx < alts.length; aIdx++) {
         const alt = alts[aIdx];
+        const altNum = aIdx + 1;
         const vtype = resolveType(infoMap[typeInfoKey], aIdx);
         const effects = splitEffects(infoMap[effInfoKey], alt);
 
         for (const sample of samples) {
+          let hh = infoHh;
+          if (gtIdx >= 0) {
+            const rawSample = sampleValues[sample] ?? ".";
+            const gtRaw = rawSample.split(":")[gtIdx] ?? ".";
+            const alleleTokens = gtRaw.split(/[|/]/).filter((tok) => tok !== "" && tok !== ".");
+            if (alleleTokens.length > 0) {
+              const called = alleleTokens.map((tok) => Number(tok)).filter((n) => Number.isInteger(n));
+              if (called.length > 0) {
+                if (!called.includes(altNum)) continue;
+                hh = called.every((a) => a === altNum) ? "Hom" : "Het";
+              } else if (homInfoKey !== null && samples.length === 1) {
+                hh = infoHh;
+              } else {
+                continue;
+              }
+            } else if (homInfoKey !== null && samples.length === 1) {
+              hh = infoHh;
+            } else {
+              continue;
+            }
+          }
+
           if (rawRows.length >= limits.maxTotalRows) {
             throw new GuardrailError(
               `Row count exceeded limit (${limits.maxTotalRows} rows) while parsing ${filename}.`,

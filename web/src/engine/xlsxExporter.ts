@@ -99,7 +99,7 @@ export async function exportAnalysisToXlsx(analysis: AnalysisOutput): Promise<Ui
       const values = table.columns.map((colKey) => {
         const val = row[colKey];
         if (typeof val === "string") return neutralizeFormulaCell(val);
-        return val ?? "";
+        return val ?? null;
       });
       ws.addRow(values);
     }
@@ -116,29 +116,42 @@ export async function exportAnalysisToXlsx(analysis: AnalysisOutput): Promise<Ui
       const endColLetter = colIndexToLetter(colCount - 1);
       const rangeRef = `A2:${endColLetter}${rowCount + 1}`;
 
-      for (let rIdx = 0; rIdx < HIGHLIGHT_RULES.length; rIdx++) {
-        const rule = HIGHLIGHT_RULES[rIdx];
-        const colIdx = table.columns.indexOf(rule.col);
-        if (colIdx < 0) continue;
-        const colLetter = colIndexToLetter(colIdx);
+      // Encode strict highlight precedence directly into mutually exclusive Excel formulas
+      // (Background > Candidate Positional > Candidate Gene) because ExcelJS does not emit
+      // `stopIfTrue="1"` on expression cfRules.
+      const resolvedRuleCols = HIGHLIGHT_RULES.map((rule) => {
+        const idx = table.columns.indexOf(rule.col);
+        return idx >= 0 ? { ...rule, colLetter: colIndexToLetter(idx) } : null;
+      });
+
+      const higherConditions: string[] = [];
+      for (let rIdx = 0; rIdx < resolvedRuleCols.length; rIdx++) {
+        const resolved = resolvedRuleCols[rIdx];
+        if (!resolved) continue;
+        const ownCond = `$${resolved.colLetter}2>0`;
+        const formula =
+          higherConditions.length === 0
+            ? ownCond
+            : `AND(${[...higherConditions, ownCond].join(",")})`;
         ws.addConditionalFormatting({
           ref: rangeRef,
           rules: [
             {
               type: "expression",
               priority: rIdx + 1,
-              formulae: [`$${colLetter}2>0`],
+              formulae: [formula],
               style: {
                 fill: {
                   type: "pattern",
                   pattern: "solid",
-                  bgColor: { argb: rule.argb },
-                  fgColor: { argb: rule.argb },
+                  bgColor: { argb: resolved.argb },
+                  fgColor: { argb: resolved.argb },
                 },
               },
             },
           ],
         });
+        higherConditions.push(`$${resolved.colLetter}2<=0`);
       }
     }
   }

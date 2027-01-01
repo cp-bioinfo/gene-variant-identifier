@@ -826,7 +826,10 @@ function compileExpr(spec: ExprSpec): RowPredicate {
   }
   if (spec.ne !== undefined) {
     const target = spec.ne;
-    return (row, name) => !compareEqual(getCell(row, name), target);
+    return (row, name) => {
+      const cell = getCell(row, name);
+      return !isMissing(cell) && !compareEqual(cell, target);
+    };
   }
   if (spec.gt !== undefined) {
     const target = spec.gt;
