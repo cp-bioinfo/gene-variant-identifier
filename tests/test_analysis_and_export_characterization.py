@@ -42,12 +42,10 @@ class TestAnalysisAndExportCharacterization(unittest.TestCase):
         # cand_pos is within each pool: pool_1 has 2 samples at chr1:100 (1); pool_2 has 1 sample at chr1:100 (0)
         self.assertEqual(list(df[c.cand_pos]), [1, 1, 0, 0])
 
-        # cand_gene is across ALL pools: AT1G00001 has 3 samples across pool_1 & pool_2 -> 2
-        self.assertEqual(list(df[c.cand_gene]), [2, 2, 2, 0])
-
-        # AT1G00001 has 2 Hom + 1 Het -> 2/3; AT2G00002 has 0 Hom + 1 Het -> 0.0
-        self.assertAlmostEqual(df.loc[0, c.cand_gene_hom_ratio], 2.0 / 3.0, places=6)
-        self.assertAlmostEqual(df.loc[3, c.cand_gene_hom_ratio], 0.0, places=6)
+        # GVI-302: background rows (chr1:100) are excluded from cand_gene and cand_gene_hom_ratio.
+        # Only chr2:200 (Het) is non-background, so cand_gene is 0 everywhere and hom_value ('Hom') is absent.
+        self.assertEqual(list(df[c.cand_gene]), [0, 0, 0, 0])
+        self.assertNotIn(c.cand_gene_hom_ratio, df.columns)
 
     def test_hh_ratios_when_hom_absent_or_empty(self):
         df = _analysis_df()

@@ -297,7 +297,12 @@ def _compile_expr(spec: _ExprSpec) -> Predicate:
         return lambda df: _bool_mask(_coerce_series_for_value(df[col], val) == val, df.index)
     if spec.ne is not None:
         val = spec.ne
-        return lambda df: ~_bool_mask(_coerce_series_for_value(df[col], val) == val, df.index)
+
+        def _eval_ne(df: pd.DataFrame) -> pd.Series:
+            coerced = _coerce_series_for_value(df[col], val)
+            return _bool_mask(coerced.notna() & (coerced != val), df.index)
+
+        return _eval_ne
     if spec.gt is not None:
         val = spec.gt
         return lambda df: _bool_mask(_coerce_series_for_value(df[col], val) > val, df.index)

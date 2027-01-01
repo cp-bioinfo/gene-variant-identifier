@@ -155,5 +155,6 @@ class XlsxExporter:
                 "type": "formula",
                 "criteria": f"={ref}>0",
                 "format": _format,
+                "stop_if_true": True,
             },
         )

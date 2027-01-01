@@ -104,7 +104,10 @@ class TestProtocolsRegistryAndHardening(unittest.TestCase):
             bg_df = pivots["Background"]
             self.assertEqual(len(bg_df), 3)
             self.assertTrue(bool(bg_df.loc[0, c.flagged_gene]))
-            self.assertAlmostEqual(float(bg_df.loc[0, c.cand_gene_hom_ratio]), 1.0)
+            # GVI-302: all rows in this fixture are background (chr1:123 A>G across pool_1 & pool_2),
+            # so cand_gene is 0 and cand_gene_hom_ratio is omitted when no non-background rows exist.
+            self.assertEqual(int(bg_df.loc[0, c.cand_gene]), 0)
+            self.assertNotIn(c.cand_gene_hom_ratio, bg_df.columns)
 
     def test_pure_in_memory_analysis_without_disk_io(self):
         df = pd.DataFrame(

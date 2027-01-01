@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
+from typing import Any
 
 import pandas as pd
 from natsort import natsorted
@@ -12,6 +13,65 @@ from gvi import columns as c
 from gvi import utils
 
 logger = logging.getLogger(__name__)
+
+_IUPAC_AMBIGUITY: dict[str, frozenset[str]] = {
+    "R": frozenset({"A", "G"}),
+    "Y": frozenset({"C", "T"}),
+    "S": frozenset({"G", "C"}),
+    "W": frozenset({"A", "T"}),
+    "K": frozenset({"G", "T"}),
+    "M": frozenset({"A", "C"}),
+    "B": frozenset({"C", "G", "T"}),
+    "D": frozenset({"A", "G", "T"}),
+    "H": frozenset({"A", "C", "T"}),
+    "V": frozenset({"A", "C", "G"}),
+    "N": frozenset({"A", "C", "G", "T"}),
+}
+_CANON_REF_COL = "_gvi_canon_ref"
+_CANON_ALT_COL = "_gvi_canon_alt"
+
+
+def _canonical_alt_allele(ref: Any, change: Any) -> str:
+    """Resolve IUPAC heterozygous SNV codes (e.g. G->R => A, C->Y => T) to implied alt allele(s)."""
+    ref_s = "" if pd.isna(ref) else str(ref).strip().upper()
+    chg_s = "" if pd.isna(change) else str(change).strip().upper()
+    if len(ref_s) == 1 and len(chg_s) == 1 and chg_s in _IUPAC_AMBIGUITY:
+        implied = _IUPAC_AMBIGUITY[chg_s] - {ref_s}
+        if len(implied) == 1:
+            return next(iter(implied))
+        if implied:
+            return "/".join(sorted(implied))
+    return chg_s
+
+
+def _canonical_alt_series(df: pd.DataFrame) -> pd.Series:
+    return pd.Series(
+        [
+            _canonical_alt_allele(r, a)
+            for r, a in zip(df[c.ref], df[c.change], strict=True)
+        ],
+        index=df.index,
+        dtype="object",
+    )
+
+
+def _add_allele_hit_column(
+    df: pd.DataFrame,
+    title: str,
+    prefix_keys: list[str],
+    count_by: str,
+) -> pd.DataFrame:
+    if c.ref not in df.columns or c.change not in df.columns:
+        return add_hit_column(df, title, prefix_keys, count_by)
+
+    working = df.assign(
+        **{
+            _CANON_REF_COL: df[c.ref].astype("string").str.strip().str.upper().fillna(""),
+            _CANON_ALT_COL: _canonical_alt_series(df),
+        }
+    )
+    out = add_hit_column(working, title, [*prefix_keys, _CANON_REF_COL, _CANON_ALT_COL], count_by)
+    return out.drop(columns=[_CANON_REF_COL, _CANON_ALT_COL])
 
 # Deterministic cross-OS / cross-engine tie-break columns appended whenever present.
 _SUMMARY_TIE_BREAKERS: tuple[str, ...] = (
@@ -57,33 +117,50 @@ def add_hit_column(
 
 
 def add_background_mutations(df: pd.DataFrame) -> pd.DataFrame:
-    """Count distinct pools minus one sharing each `(chromo, pos)`."""
-    return add_hit_column(df, c.background, [c.chromo, c.pos], c.pool)
+    """Count distinct pools minus one sharing each canonical `(chromo, pos, ref, alt)` allele."""
+    return _add_allele_hit_column(df, c.background, [c.chromo, c.pos], c.pool)
 
 
 def add_candidate_pos_mutations(df: pd.DataFrame) -> pd.DataFrame:
-    """Count distinct samples minus one sharing `(pool, chromo, pos)` within each pool."""
-    return add_hit_column(df, c.cand_pos, [c.pool, c.chromo, c.pos], c.sample)
+    """Count distinct samples minus one sharing canonical `(pool, chromo, pos, ref, alt)` within each pool."""
+    return _add_allele_hit_column(df, c.cand_pos, [c.pool, c.chromo, c.pos], c.sample)
 
 
 def add_candidate_gene_mutations(df: pd.DataFrame) -> pd.DataFrame:
-    """Count distinct samples minus one sharing `gene_id` across all pools."""
-    return add_hit_column(df, c.cand_gene, [c.gene_id], c.sample)
+    """Count distinct samples minus one sharing `gene_id` across non-background rows."""
+    if c.background not in df.columns:
+        return add_hit_column(df, c.cand_gene, [c.gene_id], c.sample)
+
+    non_bg = df[df[c.background] == 0]
+    counts = (
+        (non_bg.groupby([c.gene_id], observed=True)[c.sample].agg("nunique") - 1)
+        .clip(lower=0)
+        .to_frame(name=c.cand_gene)
+    )
+    merged = df.merge(counts, left_on=[c.gene_id], right_index=True, how="left")
+    merged[c.cand_gene] = merged[c.cand_gene].fillna(0).astype(c.INT64)
+    merged.loc[merged[c.background] > 0, c.cand_gene] = 0
+    return merged
 
 
 def add_candidate_gene_hh_ratios(df: pd.DataFrame, hom_value: str = c.hom) -> pd.DataFrame:
-    """Compute per-gene fraction of variant rows equal to `hom_value`."""
+    """Compute per-gene fraction of non-background variant rows equal to `hom_value`."""
     if df.empty:
         return df
 
-    observed_values = set(df[c.hh].dropna().astype(str).unique())
+    source = df[df[c.background] == 0] if c.background in df.columns else df
+    if source.empty:
+        logger.warning("no non-background rows available for %s calculation", c.cand_gene_hom_ratio)
+        return df
+
+    observed_values = set(source[c.hh].dropna().astype(str).unique())
     if hom_value not in observed_values:
         logger.warning("%s not found in %s values: %s", hom_value, c.hh, sorted(observed_values))
         return df
 
-    is_hom = (df[c.hh].astype(str) == hom_value).astype(float)
-    df_hh = is_hom.groupby(df[c.gene_id]).mean().to_frame(name=c.cand_gene_hom_ratio)
-    return df.merge(df_hh, left_on=[c.gene_id], right_index=True, how="inner")
+    is_hom = (source[c.hh].astype(str) == hom_value).astype(float)
+    df_hh = is_hom.groupby(source[c.gene_id], observed=True).mean().to_frame(name=c.cand_gene_hom_ratio)
+    return df.merge(df_hh, left_on=[c.gene_id], right_index=True, how="left")
 
 
 def merge_flagged_genes(df: pd.DataFrame, flagged_genes: pd.DataFrame | None) -> pd.DataFrame:
@@ -97,22 +174,24 @@ def merge_flagged_genes(df: pd.DataFrame, flagged_genes: pd.DataFrame | None) ->
 
 
 def pivot_pool(idx: list[str], pool: str, df: pd.DataFrame) -> pd.DataFrame:
-    """Pivot a single pool's variants with samples as columns counting hits."""
+    """Pivot a single pool's variants with samples as columns counting hits (preserving NaN index rows)."""
     t0 = time.perf_counter()
 
-    def agg(x: pd.Series) -> int:
-        return len(x)
+    if df.empty:
+        result = pd.DataFrame(columns=list(idx))
+        logger.info("splitting %s took %.1f ms", pool, (time.perf_counter() - t0) * 1000.0)
+        return result
 
-    df1 = df.pivot_table(
-        index=idx,
-        columns=[c.sample],
-        aggfunc=agg,
-        fill_value=0,
-        observed=True,
+    working = df.copy()
+    if isinstance(working[c.sample].dtype, pd.CategoricalDtype):
+        working[c.sample] = working[c.sample].cat.remove_unused_categories()
+
+    df1 = (
+        working.groupby([*idx, c.sample], observed=True, dropna=False)
+        .size()
+        .unstack(c.sample, fill_value=0)
     )
-
-    if isinstance(df1.columns, pd.MultiIndex) and df1.columns.nlevels == 2:
-        df1.columns = df1.columns.get_level_values(-1)
+    df1.columns.name = None
 
     result = utils.reset_categorical_index(df1)
     result = _deterministic_sort(

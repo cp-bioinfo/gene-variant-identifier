@@ -21,6 +21,13 @@ info_list_sep_regex = re.compile(r"[|(]")
 
 gene_id_regex = c.DEFAULT_GENE_ID_REGEX
 
+_IMPACT_RANK: dict[str, int] = {
+    "HIGH": 0,
+    "MODERATE": 1,
+    "LOW": 2,
+    "MODIFIER": 3,
+}
+
 
 class VcfImporter:
     def __init__(
@@ -97,8 +104,11 @@ class VcfImporter:
                 if _id in vcf_in.header.info:
                     hom_info_key = _id
 
-            if not hom_info_key:
-                logger.warning("cannot find HOM in vcf header, skipping: %s", filename)
+            has_format_gt = "GT" in vcf_in.header.formats
+            if not hom_info_key and not has_format_gt:
+                logger.warning(
+                    "cannot find FORMAT/GT or INFO/HOM in vcf header, skipping: %s", filename
+                )
                 return None
 
             eff_info_keys = ["EFF", "ANN"]
@@ -129,22 +139,41 @@ class VcfImporter:
                 logger.warning("unable to parse vcf snpEff effect fields, skipping: %s", filename)
                 return None
 
-            def split_effects(eff, alt=None):
-                if not eff:
-                    return [None] * num_eff_field
-                selected = eff[0]
-                if alt is not None and len(eff) > 1:
-                    alt_prefix = f"{alt}|"
-                    for entry in eff:
-                        if entry.startswith(alt_prefix):
-                            selected = entry
-                            break
-                a = [s.strip(" )") or None for s in info_list_sep_regex.split(selected)]
+            impact_idx: int | None = None
+            for field_i, field_name in enumerate(eff_fields):
+                norm_field = c.LOOKUP.get(field_name)
+                if norm_field == c.effect_impact or field_name.lower() == "annotation_impact":
+                    impact_idx = field_i
+                    break
+
+            def _parse_effect_entry(entry: str) -> list[str | None]:
+                a: list[str | None] = [
+                    s.strip(" )") or None for s in info_list_sep_regex.split(entry)
+                ]
                 if len(a) < num_eff_field:
                     a.extend([None] * (num_eff_field - len(a)))
                 elif len(a) > num_eff_field:
                     a = a[:num_eff_field]
                 return a
+
+            def split_effects(eff, alt=None):
+                if not eff:
+                    return [None] * num_eff_field
+                candidates = list(eff)
+                if alt is not None and len(candidates) > 1:
+                    alt_prefix = f"{alt}|"
+                    alt_matches = [entry for entry in candidates if entry.startswith(alt_prefix)]
+                    if alt_matches:
+                        candidates = alt_matches
+                parsed = [_parse_effect_entry(entry) for entry in candidates]
+                if impact_idx is not None and len(parsed) > 1:
+
+                    def _severity(fields: list[str | None]) -> int:
+                        raw_imp = fields[impact_idx]
+                        return _IMPACT_RANK.get(raw_imp.upper(), 4) if raw_imp else 4
+
+                    return min(parsed, key=_severity)
+                return parsed[0]
 
             raw_columns = [
                 c.chromo,
@@ -181,11 +210,29 @@ class VcfImporter:
                     ref = rec.ref
                     raw_types = rec.info.get(type_info_key)
                     raw_eff = rec.info.get(eff_info_key)
-                    hh = "Hom" if rec.info.get(hom_info_key) else "Het"
+                    info_hh = (
+                        "Hom" if (hom_info_key is not None and rec.info.get(hom_info_key)) else "Het"
+                    )
+                    num_samples = len(rec.samples)
                     for i, alt in enumerate(alts):
+                        alt_idx = i + 1
                         _type = _resolve_type(raw_types, i)
                         effects = split_effects(raw_eff, alt=alt)
                         for sample in rec.samples:
+                            sample_data = rec.samples[sample]
+                            if has_format_gt and "GT" in sample_data:
+                                gt = sample_data["GT"]
+                                called = [a for a in gt if a is not None] if gt else []
+                                if called:
+                                    if alt_idx not in called:
+                                        continue
+                                    hh = "Hom" if all(a == alt_idx for a in called) else "Het"
+                                elif hom_info_key is not None and num_samples == 1:
+                                    hh = info_hh
+                                else:
+                                    continue
+                            else:
+                                hh = info_hh
                             yield (
                                 chrom,
                                 pos,
