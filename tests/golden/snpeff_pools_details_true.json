@@ -209,8 +209,8 @@
     "pool_2",
     "pool_10",
     "Background",
-    "Candidate: Positional",
-    "Candidate: Gene",
+    "Candidate Functional Sibling/Clone",
+    "Candidate Enriched Allele",
     "Flagged Gene"
   ],
   "pivots": {
@@ -333,7 +333,7 @@
         ]
       ]
     },
-    "Candidate: Gene": {
+    "Candidate Enriched Allele": {
       "columns": [
         "chromo",
         "pos",
@@ -475,7 +475,7 @@
         ]
       ]
     },
-    "Candidate: Positional": {
+    "Candidate Functional Sibling/Clone": {
       "columns": [
         "chromo",
         "pos",
@@ -987,8 +987,8 @@
       "pool_2",
       "pool_10",
       "Background",
-      "Candidate - Positional",
-      "Candidate - Gene",
+      "Cand. Functional Sibling_Clone",
+      "Candidate Enriched Allele",
       "Flagged Gene"
     ],
     "sheets": [
@@ -1043,8 +1043,8 @@
             "Pathway_A",
             "Pathway_B",
             "Background",
-            "Candidate: Positional",
-            "Candidate: Gene",
+            "Candidate Functional Sibling/Clone",
+            "Candidate Enriched Allele",
             "Gene Hit Homozygosity",
             "sample_a",
             "sample_b"
@@ -1194,8 +1194,8 @@
             "Pathway_A",
             "Pathway_B",
             "Background",
-            "Candidate: Positional",
-            "Candidate: Gene",
+            "Candidate Functional Sibling/Clone",
+            "Candidate Enriched Allele",
             "Gene Hit Homozygosity",
             "sample_c",
             "sample_d"
@@ -1345,8 +1345,8 @@
             "Pathway_A",
             "Pathway_B",
             "Background",
-            "Candidate: Positional",
-            "Candidate: Gene",
+            "Candidate Functional Sibling/Clone",
+            "Candidate Enriched Allele",
             "Gene Hit Homozygosity",
             "sample_e"
           ],
@@ -1449,8 +1449,8 @@
             "Pathway_A",
             "Pathway_B",
             "Background",
-            "Candidate: Positional",
-            "Candidate: Gene",
+            "Candidate Functional Sibling/Clone",
+            "Candidate Enriched Allele",
             "Gene Hit Homozygosity"
           ],
           [
@@ -1579,7 +1579,7 @@
           }
         ],
         "freeze_panes": "A2",
-        "name": "Candidate - Positional",
+        "name": "Cand. Functional Sibling_Clone",
         "rows": [
           [
             "Chromo",
@@ -1600,8 +1600,8 @@
             "Pathway_A",
             "Pathway_B",
             "Background",
-            "Candidate: Positional",
-            "Candidate: Gene",
+            "Candidate Functional Sibling/Clone",
+            "Candidate Enriched Allele",
             "Gene Hit Homozygosity"
           ],
           [
@@ -1684,7 +1684,7 @@
           }
         ],
         "freeze_panes": "A2",
-        "name": "Candidate - Gene",
+        "name": "Candidate Enriched Allele",
         "rows": [
           [
             "Chromo",
@@ -1705,8 +1705,8 @@
             "Pathway_A",
             "Pathway_B",
             "Background",
-            "Candidate: Positional",
-            "Candidate: Gene",
+            "Candidate Functional Sibling/Clone",
+            "Candidate Enriched Allele",
             "Gene Hit Homozygosity"
           ],
           [
@@ -1879,8 +1879,8 @@
             "Pathway_A",
             "Pathway_B",
             "Background",
-            "Candidate: Positional",
-            "Candidate: Gene",
+            "Candidate Functional Sibling/Clone",
+            "Candidate Enriched Allele",
             "Gene Hit Homozygosity"
           ],
           [

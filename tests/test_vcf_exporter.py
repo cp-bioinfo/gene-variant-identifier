@@ -71,11 +71,11 @@ class TestVcfExporter(unittest.TestCase):
                 self.assertEqual(rec_bg.samples["vcf_s2"]["GT"], (1, 1))
                 self.assertEqual(rec_bg.samples["vcf_s3"]["GT"], (1, 1))
 
-                # chr1:2500 only in pool_1 -> Candidate_Positional & Candidate_Gene, vcf_s3 has missing GT
+                # chr1:2500 only in pool_1 -> Candidate_Functional_Sibling_Clone & Candidate_Enriched_Allele, vcf_s3 has missing GT
                 rec_cp = records[1]
                 self.assertEqual(rec_cp.info["GVI_BACKGROUND"], 0)
                 self.assertEqual(rec_cp.info["GVI_CAND_POS"], 1)
-                self.assertIn("Candidate_Positional", rec_cp.info["GVI_CATEGORY"])
+                self.assertIn("Candidate_Functional_Sibling_Clone", rec_cp.info["GVI_CATEGORY"])
                 self.assertEqual(rec_cp.samples["vcf_s1"]["GT"], (1, 1))
                 self.assertEqual(rec_cp.samples["vcf_s3"]["GT"], (None, None))
 

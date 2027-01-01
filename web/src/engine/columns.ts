@@ -119,8 +119,8 @@ const META_LIST: readonly ColumnMeta[] = [
   { key: COL.sample, title: "Sample", dtype: "category", alternates: [], xlsxNumFormat: null, naFill: null },
   { key: COL.multi_isoform_impacts, title: "Multiple Isoform Impacts", dtype: "object", alternates: [], xlsxNumFormat: null, naFill: "N" },
   { key: COL.background, title: "Background", dtype: "int64", alternates: [], xlsxNumFormat: null, naFill: INT64_DEFAULT },
-  { key: COL.cand_pos, title: "Candidate: Positional", dtype: "int64", alternates: [], xlsxNumFormat: null, naFill: INT64_DEFAULT },
-  { key: COL.cand_gene, title: "Candidate: Gene", dtype: "int64", alternates: [], xlsxNumFormat: null, naFill: INT64_DEFAULT },
+  { key: COL.cand_pos, title: "Candidate Functional Sibling/Clone", dtype: "int64", alternates: [], xlsxNumFormat: null, naFill: INT64_DEFAULT },
+  { key: COL.cand_gene, title: "Candidate Enriched Allele", dtype: "int64", alternates: [], xlsxNumFormat: null, naFill: INT64_DEFAULT },
   { key: COL.cand_gene_hom_ratio, title: "Gene Hit Homozygosity", dtype: "float64", alternates: [], xlsxNumFormat: "0%", naFill: FLOAT64_DEFAULT },
   { key: COL.flagged_gene, title: "Flagged Gene", dtype: "int64", alternates: [], xlsxNumFormat: null, naFill: INT64_DEFAULT },
 ];

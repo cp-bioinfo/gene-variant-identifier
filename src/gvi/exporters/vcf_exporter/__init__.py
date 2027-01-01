@@ -27,20 +27,25 @@ _FORMAT_MODES = {
 
 _GVI_INFO_DEFINITIONS = (
     ("GVI_POOL", ".", "String", "Pool(s) containing this variant"),
-    ("GVI_BACKGROUND", 1, "Integer", "Distinct pools minus one sharing (chrom, pos)"),
+    (
+        "GVI_BACKGROUND",
+        1,
+        "Integer",
+        "Distinct pools minus one sharing canonical (chrom, pos, ref, alt)",
+    ),
     (
         "GVI_CAND_POS",
         1,
         "Integer",
-        "Distinct samples minus one sharing (pool, chrom, pos) within pool",
+        "Candidate Functional Sibling/Clone count: distinct samples minus one sharing canonical (pool, chrom, pos, ref, alt) within pool",
     ),
     (
         "GVI_CAND_GENE",
         1,
         "Integer",
-        "Distinct samples minus one sharing gene_id across all pools",
+        "Candidate Enriched Allele count: distinct non-background samples minus one sharing gene_id across all pools",
     ),
-    ("GVI_GENE_HOM_RATIO", 1, "Float", "Fraction of homozygous hits for this gene"),
+    ("GVI_GENE_HOM_RATIO", 1, "Float", "Fraction of non-background homozygous hits for this gene"),
     ("GVI_FLAGGED", 0, "Flag", "Variant gene appears in flagged-genes workbook"),
     (
         "GVI_MULTI_ISOFORM_IMPACT",
@@ -52,7 +57,7 @@ _GVI_INFO_DEFINITIONS = (
         "GVI_CATEGORY",
         ".",
         "String",
-        "GVI summary classification(s): Background, Candidate_Positional, Candidate_Gene, Flagged_Gene",
+        "GVI summary classification(s): Background, Candidate_Functional_Sibling_Clone, Candidate_Enriched_Allele, Flagged_Gene",
     ),
 )
 
@@ -79,9 +84,9 @@ class _VariantAnnotation:
         if self.background > 0:
             cats.append("Background")
         if self.cand_pos > 0 and self.background == 0:
-            cats.append("Candidate_Positional")
+            cats.append("Candidate_Functional_Sibling_Clone")
         if self.cand_gene > 0 and self.background == 0:
-            cats.append("Candidate_Gene")
+            cats.append("Candidate_Enriched_Allele")
         if self.flagged and self.background == 0:
             cats.append("Flagged_Gene")
         return cats or ["Unclassified"]

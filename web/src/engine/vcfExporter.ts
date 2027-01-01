@@ -10,13 +10,13 @@ import type { RawVcfRecord, VcfSourceProvenance } from "./vcfParser.ts";
 
 const GVI_INFO_HEADERS = [
   '##INFO=<ID=GVI_POOL,Number=.,Type=String,Description="Pool(s) containing this variant">',
-  '##INFO=<ID=GVI_BACKGROUND,Number=1,Type=Integer,Description="Distinct pools minus one sharing (chrom, pos)">',
-  '##INFO=<ID=GVI_CAND_POS,Number=1,Type=Integer,Description="Distinct samples minus one sharing (pool, chrom, pos) within pool">',
-  '##INFO=<ID=GVI_CAND_GENE,Number=1,Type=Integer,Description="Distinct samples minus one sharing gene_id across all pools">',
-  '##INFO=<ID=GVI_GENE_HOM_RATIO,Number=1,Type=Float,Description="Fraction of homozygous hits for this gene">',
+  '##INFO=<ID=GVI_BACKGROUND,Number=1,Type=Integer,Description="Distinct pools minus one sharing canonical (chrom, pos, ref, alt)">',
+  '##INFO=<ID=GVI_CAND_POS,Number=1,Type=Integer,Description="Candidate Functional Sibling/Clone count: distinct samples minus one sharing canonical (pool, chrom, pos, ref, alt) within pool">',
+  '##INFO=<ID=GVI_CAND_GENE,Number=1,Type=Integer,Description="Candidate Enriched Allele count: distinct non-background samples minus one sharing gene_id across all pools">',
+  '##INFO=<ID=GVI_GENE_HOM_RATIO,Number=1,Type=Float,Description="Fraction of non-background homozygous hits for this gene">',
   '##INFO=<ID=GVI_FLAGGED,Number=0,Type=Flag,Description="Variant gene appears in flagged-genes workbook">',
   '##INFO=<ID=GVI_MULTI_ISOFORM_IMPACT,Number=1,Type=String,Description="Whether multiple distinct isoform impacts exist for this allele (Y/N)">',
-  '##INFO=<ID=GVI_CATEGORY,Number=.,Type=String,Description="GVI summary classification(s): Background, Candidate_Positional, Candidate_Gene, Flagged_Gene">',
+  '##INFO=<ID=GVI_CATEGORY,Number=.,Type=String,Description="GVI summary classification(s): Background, Candidate_Functional_Sibling_Clone, Candidate_Enriched_Allele, Flagged_Gene">',
 ];
 
 const SUMMARY_TITLES = new Set([
@@ -43,8 +43,8 @@ function normChrom(chrom: string): string {
 function categoriesFor(a: VariantAnno): string[] {
   const cats: string[] = [];
   if (a.background > 0) cats.push("Background");
-  if (a.candPos > 0 && a.background === 0) cats.push("Candidate_Positional");
-  if (a.candGene > 0 && a.background === 0) cats.push("Candidate_Gene");
+  if (a.candPos > 0 && a.background === 0) cats.push("Candidate_Functional_Sibling_Clone");
+  if (a.candGene > 0 && a.background === 0) cats.push("Candidate_Enriched_Allele");
   if (a.flagged && a.background === 0) cats.push("Flagged_Gene");
   return cats.length > 0 ? cats : ["Unclassified"];
 }

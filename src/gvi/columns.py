@@ -96,8 +96,10 @@ COLUMNS = {
     sample: ColumnMeta("Sample", CATEGORY, None, None, None),
     multi_isoform_impacts: ColumnMeta("Multiple Isoform Impacts", OBJECT, None, None, "N"),
     background: ColumnMeta("Background", UINT64, None, None, UINT64_DEFAULT),
-    cand_pos: ColumnMeta("Candidate: Positional", UINT64, None, None, UINT64_DEFAULT),
-    cand_gene: ColumnMeta("Candidate: Gene", UINT64, None, None, UINT64_DEFAULT),
+    cand_pos: ColumnMeta(
+        "Candidate Functional Sibling/Clone", UINT64, None, None, UINT64_DEFAULT
+    ),
+    cand_gene: ColumnMeta("Candidate Enriched Allele", UINT64, None, None, UINT64_DEFAULT),
     cand_gene_hom_ratio: ColumnMeta(
         "Gene Hit Homozygosity", FLOAT64, None, {"num_format": "0%"}, FLOAT64_DEFAULT
     ),

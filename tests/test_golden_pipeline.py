@@ -51,18 +51,18 @@ class TestGoldenPipelineCharacterization(unittest.TestCase):
         # Natural sort: pool_1, pool_2, pool_10 (not lexicographic pool_1, pool_10, pool_2)
         self.assertEqual(actual["pool_dirs"], ["pool_1", "pool_2", "pool_10"])
 
-        # Candidate: Positional is strictly within-pool and excludes background
-        cand_pos_rows = actual["pivots"]["Candidate: Positional"]["rows"]
-        cand_pos_cols = actual["pivots"]["Candidate: Positional"]["columns"]
+        # Candidate Functional Sibling/Clone is strictly within-pool and excludes background
+        cand_pos_rows = actual["pivots"]["Candidate Functional Sibling/Clone"]["rows"]
+        cand_pos_cols = actual["pivots"]["Candidate Functional Sibling/Clone"]["columns"]
         gene_idx = cand_pos_cols.index("gene_id")
         bg_idx = cand_pos_cols.index("background")
         pos_cnt_idx = cand_pos_cols.index("cand_pos")
         self.assertEqual({r[gene_idx] for r in cand_pos_rows}, {"AT1G00002"})
         self.assertTrue(all(r[bg_idx] == 0 and r[pos_cnt_idx] == 1 for r in cand_pos_rows))
 
-        # Candidate: Gene counts unique samples across ALL pools (AT2G00010 appears in 3 pools -> count 2)
-        cand_gene_rows = actual["pivots"]["Candidate: Gene"]["rows"]
-        cand_gene_cols = actual["pivots"]["Candidate: Gene"]["columns"]
+        # Candidate Enriched Allele counts unique samples across ALL pools (AT2G00010 appears in 3 pools -> count 2)
+        cand_gene_rows = actual["pivots"]["Candidate Enriched Allele"]["rows"]
+        cand_gene_cols = actual["pivots"]["Candidate Enriched Allele"]["columns"]
         cg_gene_idx = cand_gene_cols.index("gene_id")
         cg_cnt_idx = cand_gene_cols.index("cand_gene")
         cg_hom_idx = cand_gene_cols.index("cand_gene_hom_ratio")

@@ -40,8 +40,8 @@ type QuickFilter =
 const QUICK_FILTERS: ReadonlyArray<{ id: QuickFilter; label: string; swatch?: string }> = [
   { id: "all", label: "All Rows" },
   { id: "background", label: "Background (>0)", swatch: "#64748b" },
-  { id: "cand_pos", label: "Positional Candidates", swatch: "#ca8a04" },
-  { id: "cand_gene", label: "Gene Candidates", swatch: "#16a34a" },
+  { id: "cand_pos", label: "Functional Sibling/Clone", swatch: "#ca8a04" },
+  { id: "cand_gene", label: "Enriched Allele", swatch: "#16a34a" },
   { id: "flagged", label: "Flagged Genes", swatch: "#0284c7" },
   { id: "hom_only", label: "Hom Only" },
   { id: "high_impact", label: "HIGH Impact" },
@@ -265,8 +265,11 @@ export function OutputNavigator({
         </div>
         <div className="kpi-card" style={{ "--kpi-accent": "#ca8a04" } as CSSProperties}>
           <div className="kpi-label heading-with-tip">
-            Positional Candidates
-            <InfoTip label="About Positional Candidates" title="Yellow rows — Positional Candidates">
+            Candidate Functional Sibling/Clone
+            <InfoTip
+              label="About Candidate Functional Sibling/Clone"
+              title="Yellow rows — Candidate Functional Sibling/Clone"
+            >
               Exact mutation shared by multiple samples inside the same pool and absent from all
               other pools.
             </InfoTip>
@@ -276,10 +279,13 @@ export function OutputNavigator({
         </div>
         <div className="kpi-card" style={{ "--kpi-accent": "#16a34a" } as CSSProperties}>
           <div className="kpi-label heading-with-tip">
-            Candidate Genes
-            <InfoTip label="About Candidate Genes" title="Green rows — Candidate Genes">
-              Independent non-background mutations hitting the same gene across 2 or more mutant
-              pools — strong evidence that this gene drives the phenotype.
+            Candidate Enriched Allele
+            <InfoTip
+              label="About Candidate Enriched Allele"
+              title="Green rows — Candidate Enriched Allele"
+            >
+              Independent non-background mutations hitting the same gene across 2 or more samples —
+              strong evidence that this gene drives the phenotype.
             </InfoTip>
           </div>
           <div className="kpi-value">{uniqueCandGenes.toLocaleString()}</div>
@@ -305,9 +311,9 @@ export function OutputNavigator({
               4. Interactive Output Navigator
               <InfoTip label="How to read color-coded results" title="Row color legend" align="left">
                 <strong>Gray:</strong> Background (seen in multiple pools).{" "}
-                <strong>Yellow:</strong> Positional candidate (shared within one pool).{" "}
-                <strong>Green:</strong> Candidate gene (hit across multiple pools). Click any row to
-                view all fields in the side drawer.
+                <strong>Yellow:</strong> Candidate Functional Sibling/Clone (shared within one
+                pool). <strong>Green:</strong> Candidate Enriched Allele (non-background hits
+                converging on the same gene). Click any row to view all fields in the side drawer.
               </InfoTip>
             </h2>
             <div className="muted">

@@ -74,7 +74,7 @@ export function buildSnpEffDemo(): DemoBundle {
     id: "snpeff",
     label: "SnpEff Multi-Pool Demo (3 pools + Flagged Genes)",
     description:
-      "Demonstrates background filtering, within-pool positional candidates, across-pool gene candidates, and multi-pathway flagged genes.",
+      "Demonstrates background filtering, within-pool functional siblings/clones, across-pool enriched alleles, and multi-pathway flagged genes.",
     files: [
       { pool: "pool_1", filename: "sample_a.txt", data: enc.encode(sampleA) },
       { pool: "pool_1", filename: "sample_b.txt", data: enc.encode(sampleB) },

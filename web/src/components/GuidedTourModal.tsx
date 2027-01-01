@@ -80,8 +80,8 @@ export function GuidedTourModal({ onClose, onTrySampleData }: GuidedTourModalPro
             <div className="tour-step-content">
               <p style={{ marginTop: 0 }}>
                 Compare genetic variants across multiple mutant pools to subtract background
-                mutations and spotlight candidate genes — without installing software or using the
-                command line.
+                mutations and spotlight enriched candidate alleles — without installing software or
+                using the command line.
               </p>
 
               <div className="tour-callout">
@@ -191,7 +191,7 @@ export function GuidedTourModal({ onClose, onTrySampleData }: GuidedTourModalPro
                 <div className="legend-item legend-pos">
                   <span className="legend-swatch swatch-pos" />
                   <div>
-                    <strong>Yellow — Positional Candidate</strong>
+                    <strong>Yellow — Candidate Functional Sibling/Clone</strong>
                     <div className="muted" style={{ fontSize: 12 }}>
                       Shared by samples inside one pool and absent from all other pools.
                     </div>
@@ -200,9 +200,10 @@ export function GuidedTourModal({ onClose, onTrySampleData }: GuidedTourModalPro
                 <div className="legend-item legend-gene">
                   <span className="legend-swatch swatch-gene" />
                   <div>
-                    <strong>Green — Candidate Gene</strong>
+                    <strong>Green — Candidate Enriched Allele</strong>
                     <div className="muted" style={{ fontSize: 12 }}>
-                      Independent mutations hitting the same gene across different pools.
+                      Independent non-background mutations converging on the same gene across
+                      samples.
                     </div>
                   </div>
                 </div>

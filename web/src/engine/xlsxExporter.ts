@@ -15,6 +15,10 @@ import { neutralizeFormulaCell } from "./limits.ts";
 const EXCEL_MAX_SHEET_NAME = 31;
 const DEFAULT_COL_WIDTH = 15;
 
+const SHEET_NAME_OVERRIDES: Readonly<Record<string, string>> = {
+  [COLUMNS[COL.cand_pos].title]: "Cand. Functional Sibling_Clone",
+};
+
 const SHEET_SUBS: ReadonlyArray<readonly [string, string]> = [
   ["[", "("],
   ["]", ")"],
@@ -32,6 +36,9 @@ const HIGHLIGHT_RULES: ReadonlyArray<{ readonly col: string; readonly argb: stri
 ];
 
 export function cleanSheetName(name: string): string {
+  if (Object.hasOwn(SHEET_NAME_OVERRIDES, name)) {
+    return SHEET_NAME_OVERRIDES[name];
+  }
   let out = name;
   for (const [bad, good] of SHEET_SUBS) {
     out = out.split(bad).join(good);

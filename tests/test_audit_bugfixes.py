@@ -110,7 +110,7 @@ class TestAuditBugfixes(unittest.TestCase):
         # Background-only gene rows with NaN hom_ratio must still survive pool pivoting (GVI-307)
         pivots = analysis.analyse_variants(df)
         self.assertEqual(len(pivots["pool_1"]), 2)
-        self.assertEqual(len(pivots["Candidate: Gene"]), 2)
+        self.assertEqual(len(pivots["Candidate Enriched Allele"]), 2)
 
     def test_gvi_303_per_sample_format_gt_zygosity_and_no_info_hom(self):
         """VcfImporter reads per-sample FORMAT/GT, skips non-carriers, and works without INFO/HOM."""

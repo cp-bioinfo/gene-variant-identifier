@@ -16,7 +16,7 @@
 
 > **Browser & offline macOS app:** Open **[cp-bioinfo.github.io/gene-variant-identifier](https://cp-bioinfo.github.io/gene-variant-identifier/)** to run GVI directly in your browser (works 100% offline, nothing is ever uploaded, no trackers or telemetry).
 
-**Gene Variant Identifier (`gvi`)** is a CLI tool and Python library for comparing genetic variants across multiple experimental pools (from SnpEff-annotated VCF/BGZF/BCF or SnpEff TXT files). It subtracts shared background polymorphisms, highlights sibling positional hits and across-pool candidate genes, joins curated genes-of-interest lists, and exports formatted `.xlsx` workbooks or provenance-preserving, `tabix`-indexable `.vcf.gz`/`.bcf` files.
+**Gene Variant Identifier (`gvi`)** is a CLI tool and Python library for comparing genetic variants across multiple experimental pools (from SnpEff-annotated VCF/BGZF/BCF or SnpEff TXT files). It subtracts shared background polymorphisms, highlights siblings/clones and enriched alleles, joins curated genes-of-interest lists, and exports formatted `.xlsx` workbooks or provenance-preserving, `tabix`-indexable `.vcf.gz`/`.bcf` files.
 
 Use `gvi` directly from the command line, import it into Python / Jupyter / Snakemake workflows, or share the [zero-upload browser and offline macOS app](https://cp-bioinfo.github.io/gene-variant-identifier/) with wet-lab collaborators.
 
@@ -34,13 +34,14 @@ GVI unpacks both SnpEff-annotated `.vcf`/`.vcf.gz` files and tabular `.snpeff` f
 
 | Metric | Column key | Exact definition | Highlight | Biological meaning |
 |---|---|---|---|---|
-| **Background** | `background` | `nunique(pool \| chromo, pos) − 1` | Gray (`#808080`) | Parental or starting-background polymorphisms shared across distinct pools; separated onto `Background` and excluded from candidate summaries. |
-| **Candidate: Positional** | `cand_pos` | `nunique(sample \| pool, chromo, pos) − 1` | Yellow (`#FFFA91`) | **Sibling comparisons within a pool:** recurrent hits at the exact nucleotide coordinate shared by mutants from the same M2 mutagenesis pool (non-background). |
-| **Candidate: Gene** | `cand_gene` | `nunique(sample \| gene_id) − 1` | Green (`#A9E894`) | **Independent allelic convergence across pools:** distinct mutant lines hitting the same gene across independent pools (non-background). |
-| **Gene Hit Homozygosity** | `cand_gene_hom_ratio` | `count(hh == Hom \| gene_id) / total` | `0%` format | Fraction of homozygous hits per gene (omitted when `hom_value` is absent). |
-| **Flagged Gene** | `flagged_gene` | Join against curated genes-of-interest workbook | Dedicated sheet | Highlights hits in known pathway lists (e.g., organelle biogenesis, autophagy, hormone signaling) with optional per-pathway boolean columns. |
+| **Background** | `background` | `nunique(pool \| chromo, pos, ref, alt) − 1` *(IUPAC het-aware)* | Gray (`#808080`) | Parental or starting-background polymorphisms shared across distinct pools; separated onto `Background` and excluded from candidate summaries. |
+| **Candidate Functional Sibling/Clone** | `cand_pos` | `nunique(sample \| pool, chromo, pos, ref, alt) − 1` | Yellow (`#FFFA91`) | **Sibling/clone comparisons within a pool:** recurrent hits at the exact allele shared by mutants from the same M2 mutagenesis pool (non-background; Excel tab: `Cand. Functional Sibling_Clone`). |
+| **Candidate Enriched Allele** | `cand_gene` | `nunique(sample \| gene_id, background == 0) − 1` | Green (`#A9E894`) | **Independent allelic convergence across samples:** distinct mutant lines carrying non-background hits in the same gene across the cohort. |
+| **Gene Hit Homozygosity** | `cand_gene_hom_ratio` | `count(hh == Hom \| gene_id, background == 0) / total_non_bg` | `0%` format | Fraction of non-background homozygous hits per gene (omitted when `hom_value` is absent). |
+| **Multiple Isoform Impacts** | `multi_isoform_impacts` | `"Y"` if `> 1` distinct `(effect_impact, effect)` for allele, else `"N"` | Column / VCF tag | Alerts you when a variant affects multiple splice isoforms with differing consequences or severity tiers (`GVI_MULTI_ISOFORM_IMPACT` in VCF). |
+| **Flagged Gene** | `flagged_gene` | Join against curated genes-of-interest workbook | Dedicated sheet | Highlights non-background hits in known pathway lists (e.g., organelle biogenesis, autophagy, hormone signaling) with optional per-pathway boolean columns. |
 
-Row highlight precedence is strictly **Background (gray) > Candidate: Positional (yellow) > Candidate: Gene (green)**.
+Row highlight precedence is strictly **Background (gray) > Candidate Functional Sibling/Clone (yellow) > Candidate Enriched Allele (green)** (enforced via `stop_if_true` / mutually exclusive conditional rules).
 
 <p align="center">
   <img alt="Gene Variant Identifier pipeline overview" src="docs/assets/architecture.svg" width="920" />
@@ -129,8 +130,8 @@ gvi = GeneVariantIdentifier(
 
 # 1. Inspect tables in memory as pandas DataFrames (writes no files)
 tables = gvi.run()
-cand_genes = tables["Candidate: Gene"]
-cand_pos = tables["Candidate: Positional"]
+enriched_alleles = tables["Candidate Enriched Allele"]
+siblings = tables["Candidate Functional Sibling/Clone"]
 
 # 2. Or export directly to formatted .xlsx (or pass exporter_format="vcf.gz" / "bcf")
 output_file = gvi.apply()
@@ -143,7 +144,11 @@ from gvi import analyse_variants
 
 # Works on any DataFrame containing pool, sample, chromo, pos, gene_id, hh columns
 tables = analyse_variants(variants_df, hom_value="Hom")
-print(tables["Candidate: Gene"][["chromo", "pos", "gene_id", "cand_gene", "cand_gene_hom_ratio"]])
+print(
+    tables["Candidate Enriched Allele"][
+        ["chromo", "pos", "gene_id", "cand_gene", "cand_gene_hom_ratio"]
+    ]
+)
 ```
 
 ### Standalone declarative DataFrame filtering & attrition audits
@@ -222,7 +227,7 @@ npm run dev      # local interactive workspace on http://localhost:5173
 - **Multi-GB cohorts & `.bcf` bridge (`gvi-serve`):** For cohorts exceeding browser memory or binary `.bcf` files, run `gvi-serve /path/to/workspace`. It binds strictly to `127.0.0.1` on an ephemeral port with a 256-bit per-session bearer token and workspace-root path confinement so the browser UI can invoke the local Python/`pysam` engine directly.
 
 <p align="center">
-  <img alt="Interactive Output Navigator showing multi-pool variant triage with color-coded Background, Positional Candidate, and Gene Candidate highlighting" src="docs/assets/screenshot-output-table.png" width="880" />
+  <img alt="Interactive Output Navigator showing multi-pool variant prioritization with color-coded Background, Candidate Functional Sibling/Clone, and Candidate Enriched Allele highlighting" src="docs/assets/screenshot-output-table.png" width="880" />
 </p>
 
 <details>

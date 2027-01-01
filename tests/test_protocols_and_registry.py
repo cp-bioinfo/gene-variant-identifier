@@ -123,11 +123,17 @@ class TestProtocolsRegistryAndHardening(unittest.TestCase):
         results = analysis.analyse_variants(df)
         self.assertEqual(
             list(results.keys()),
-            ["p1", "p2", "Background", "Candidate: Positional", "Candidate: Gene"],
+            [
+                "p1",
+                "p2",
+                "Background",
+                "Candidate Functional Sibling/Clone",
+                "Candidate Enriched Allele",
+            ],
         )
         self.assertTrue(results["Background"].empty)
-        self.assertEqual(len(results["Candidate: Positional"]), 2)
-        self.assertEqual(len(results["Candidate: Gene"]), 3)
+        self.assertEqual(len(results["Candidate Functional Sibling/Clone"]), 2)
+        self.assertEqual(len(results["Candidate Enriched Allele"]), 3)
 
     def test_vcf_importer_captures_source_header_provenance(self):
         gvi = GeneVariantIdentifier(os.path.join(FIXTURES_DIR, "vcf_pools"))
@@ -196,7 +202,7 @@ class TestProtocolsRegistryAndHardening(unittest.TestCase):
                 output_basename=out_path,
             )
             tables = gvi.run()
-            self.assertIn("Candidate: Gene", tables)
+            self.assertIn("Candidate Enriched Allele", tables)
             self.assertFalse(out_path.exists())
             self.assertIs(gvi.last_results, tables)
             self.assertIs(analyse_variants, analysis.analyse_variants)

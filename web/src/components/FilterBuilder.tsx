@@ -513,7 +513,7 @@ export function FilterBuilder({
             Homozygous value in <code>hh</code> column:
             <InfoTip label="About homozygous label" title="Homozygosity calculation" align="left">
               The exact text your variant files use for homozygous calls (usually <code>Hom</code>).
-              Used to compute the Homozygous % on Candidate Gene hits.
+              Used to compute the Homozygous % on Candidate Enriched Allele hits.
             </InfoTip>
           </label>
           <input

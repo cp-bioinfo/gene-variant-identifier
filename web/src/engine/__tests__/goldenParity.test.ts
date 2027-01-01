@@ -215,6 +215,10 @@ describe("Cross-language golden parity against Python oracle snapshots", () => {
   });
 
   it("exports clean sheet names and formula-safe CSV", () => {
+    expect(cleanSheetName("Candidate Functional Sibling/Clone")).toBe(
+      "Cand. Functional Sibling_Clone",
+    );
+    expect(cleanSheetName("Candidate Enriched Allele")).toBe("Candidate Enriched Allele");
     expect(cleanSheetName("Candidate: [Positional] *a?b/c\\d   ")).toBe(
       "Candidate - (Positional) a b_c_",
     );

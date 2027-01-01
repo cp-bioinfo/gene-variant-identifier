@@ -73,8 +73,8 @@ class TestGuiControllerAndLauncher(unittest.TestCase):
                     "pool_2",
                     "pool_10",
                     "Background",
-                    "Candidate: Positional",
-                    "Candidate: Gene",
+                    "Candidate Functional Sibling/Clone",
+                    "Candidate Enriched Allele",
                     "Flagged Gene",
                 ],
             )

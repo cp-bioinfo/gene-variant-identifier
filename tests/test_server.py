@@ -170,11 +170,12 @@ def test_localhost_bridge_runs_snpeff_and_bcf_analysis(
     res = json.loads(raw)
     assert Path(res["output_file"]).is_file()
     assert res["pools"] == ["pool_1", "pool_2", "pool_10"]
-    assert res["sheets"]["Candidate: Gene"] > 0
+    assert res["sheets"]["Candidate Enriched Allele"] > 0
     assert "preview" in res
-    assert "Candidate: Gene" in res["preview"]["sheetOrder"]
+    assert "Candidate Enriched Allele" in res["preview"]["sheetOrder"]
     assert (
-        len(res["preview"]["sheets"]["Candidate: Gene"]["rows"]) == res["sheets"]["Candidate: Gene"]
+        len(res["preview"]["sheets"]["Candidate Enriched Allele"]["rows"])
+        == res["sheets"]["Candidate Enriched Allele"]
     )
 
     # Download generated artifact safely via /api/download

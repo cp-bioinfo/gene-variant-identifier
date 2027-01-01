@@ -109,17 +109,19 @@ class TestAnalysisAndExportCharacterization(unittest.TestCase):
             exporter = XlsxExporter(os.path.join(tmp, "report"))
             outfile = exporter.export(
                 {
-                    "Candidate: Gene": df,
+                    "Candidate Enriched Allele": df,
+                    "Candidate Functional Sibling/Clone": subset_df,
                     long_a: subset_df,
                     long_b: empty_df,
                 }
             )
             snap = snapshot_workbook(outfile)
 
-        self.assertEqual(len(snap["sheet_names"]), 3)
-        self.assertEqual(snap["sheet_names"][0], "Candidate - Gene")
+        self.assertEqual(len(snap["sheet_names"]), 4)
+        self.assertEqual(snap["sheet_names"][0], "Candidate Enriched Allele")
+        self.assertEqual(snap["sheet_names"][1], "Cand. Functional Sibling_Clone")
         self.assertTrue(all(len(name) <= 31 for name in snap["sheet_names"]))
-        self.assertEqual(len(set(snap["sheet_names"])), 3)
+        self.assertEqual(len(set(snap["sheet_names"])), 4)
 
         sheet = snap["sheets"][0]
         self.assertEqual(
@@ -129,8 +131,8 @@ class TestAnalysisAndExportCharacterization(unittest.TestCase):
                 "Position",
                 "Gene_ID",
                 "Background",
-                "Candidate: Positional",
-                "Candidate: Gene",
+                "Candidate Functional Sibling/Clone",
+                "Candidate Enriched Allele",
                 "Gene Hit Homozygosity",
             ],
         )
@@ -142,9 +144,9 @@ class TestAnalysisAndExportCharacterization(unittest.TestCase):
         self.assertEqual(sheet["column_formats"], {"G": "0%"})
 
         # Subset DataFrame without highlight columns and empty DataFrame export cleanly.
-        self.assertEqual(snap["sheets"][1]["conditional_formatting"], [])
-        self.assertIsNone(snap["sheets"][2]["autofilter_ref"])
         self.assertEqual(snap["sheets"][2]["conditional_formatting"], [])
+        self.assertIsNone(snap["sheets"][3]["autofilter_ref"])
+        self.assertEqual(snap["sheets"][3]["conditional_formatting"], [])
 
     def test_analyse_variants_row_order_is_invariant_to_input_order(self):
         """Cross-OS determinism: shuffled input row order yields identical sorted sheets."""

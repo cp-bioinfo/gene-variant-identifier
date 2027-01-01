@@ -203,8 +203,8 @@
     "pool_1",
     "pool_2",
     "Background",
-    "Candidate: Positional",
-    "Candidate: Gene"
+    "Candidate Functional Sibling/Clone",
+    "Candidate Enriched Allele"
   ],
   "pivots": {
     "Background": {
@@ -295,7 +295,7 @@
         ]
       ]
     },
-    "Candidate: Gene": {
+    "Candidate Enriched Allele": {
       "columns": [
         "chromo",
         "pos",
@@ -425,7 +425,7 @@
         ]
       ]
     },
-    "Candidate: Positional": {
+    "Candidate Functional Sibling/Clone": {
       "columns": [
         "chromo",
         "pos",
@@ -736,8 +736,8 @@
       "pool_1",
       "pool_2",
       "Background",
-      "Candidate - Positional",
-      "Candidate - Gene"
+      "Cand. Functional Sibling_Clone",
+      "Candidate Enriched Allele"
     ],
     "sheets": [
       {
@@ -789,8 +789,8 @@
             "Effect_Impact",
             "Multiple Isoform Impacts",
             "Background",
-            "Candidate: Positional",
-            "Candidate: Gene",
+            "Candidate Functional Sibling/Clone",
+            "Candidate Enriched Allele",
             "Gene Hit Homozygosity",
             "vcf_s1",
             "vcf_s2"
@@ -909,8 +909,8 @@
             "Effect_Impact",
             "Multiple Isoform Impacts",
             "Background",
-            "Candidate: Positional",
-            "Candidate: Gene",
+            "Candidate Functional Sibling/Clone",
+            "Candidate Enriched Allele",
             "Gene Hit Homozygosity",
             "vcf_s3"
           ],
@@ -1047,8 +1047,8 @@
             "Pool",
             "Sample",
             "Background",
-            "Candidate: Positional",
-            "Candidate: Gene",
+            "Candidate Functional Sibling/Clone",
+            "Candidate Enriched Allele",
             "Gene Hit Homozygosity"
           ],
           [
@@ -1148,7 +1148,7 @@
           }
         ],
         "freeze_panes": "A2",
-        "name": "Candidate - Positional",
+        "name": "Cand. Functional Sibling_Clone",
         "rows": [
           [
             "Chromo",
@@ -1167,8 +1167,8 @@
             "Pool",
             "Sample",
             "Background",
-            "Candidate: Positional",
-            "Candidate: Gene",
+            "Candidate Functional Sibling/Clone",
+            "Candidate Enriched Allele",
             "Gene Hit Homozygosity"
           ],
           [
@@ -1289,7 +1289,7 @@
           }
         ],
         "freeze_panes": "A2",
-        "name": "Candidate - Gene",
+        "name": "Candidate Enriched Allele",
         "rows": [
           [
             "Chromo",
@@ -1308,8 +1308,8 @@
             "Pool",
             "Sample",
             "Background",
-            "Candidate: Positional",
-            "Candidate: Gene",
+            "Candidate Functional Sibling/Clone",
+            "Candidate Enriched Allele",
             "Gene Hit Homozygosity"
           ],
           [

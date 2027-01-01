@@ -17,6 +17,10 @@ logger = logging.getLogger(__name__)
 EXCEL_MAX_SHEET_NAME = 31
 DEFAULT_COLUMN_WIDTH = 15
 
+SHEET_NAME_OVERRIDES = {
+    c.COLUMNS[c.cand_pos].title: "Cand. Functional Sibling_Clone",
+}
+
 SHEET_NAME_SUBS = {
     "[": "(",
     "]": ")",
@@ -102,6 +106,8 @@ class XlsxExporter:
 
     @staticmethod
     def clean_sheet_name(sheet_name: str) -> str:
+        if sheet_name in SHEET_NAME_OVERRIDES:
+            return SHEET_NAME_OVERRIDES[sheet_name]
         for _out, _in in SHEET_NAME_SUBS.items():
             sheet_name = sheet_name.replace(_out, _in)
         cleaned = re.sub(r"\s+", " ", sheet_name).strip()

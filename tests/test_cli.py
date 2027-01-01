@@ -43,8 +43,8 @@ class TestCli(unittest.TestCase):
                     "pool_2",
                     "pool_10",
                     "Background",
-                    "Candidate - Positional",
-                    "Candidate - Gene",
+                    "Cand. Functional Sibling_Clone",
+                    "Candidate Enriched Allele",
                     "Flagged Gene",
                 ],
             )
