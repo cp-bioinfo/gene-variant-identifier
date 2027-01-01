@@ -1,0 +1,12 @@
+- Web UI:
+  - Add citation info on every page (make sure it's release version specific) (top/bottom? probably bottom)
+  - On Genes of Interest tab:
+    - replace "New Pathway / list name" with "list name"
+    - Include mouse and other major gene id formats in filter check list
+    - add something like "or for species not listed" to Organism Gene ID Pattern info box after "to accept all gene names" (to make it more clear)
+- Re: multiple severity consequence bugfix - Add "multiple isoform impacts" Y/N column to all outputs to help
+- Jargon Updates:
+  - Globally: Candidate Gene -> Candidate Enriched Allele
+  - Globally: Candidate Positional -> "Candidate Functional Sibling/Clone" (ask Bonnie if we need to asterisk this as a "functional clone", etc.
+  - README: "highlights sibling positional hits and across-pool candidate genes," -> "highlights siblings/clones and enriched alleles"
+
