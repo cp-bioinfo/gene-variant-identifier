@@ -161,7 +161,7 @@ const GVI_INFO_KEYS = new Set([
   }
 
   const utcNow = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-  const version = sanitizeHeaderQuoted(options.version ?? "0.2.0");
+  const version = sanitizeHeaderQuoted(options.version ?? "0.3.0");
   const pools = sanitizeHeaderQuoted(Array.from(new Set(provenance.map((p) => p.pool))).join(","));
   const sources = sanitizeHeaderQuoted(
     provenance.map((p) => p.filename.split(/[\\/]/).pop() ?? p.filename).join(","),

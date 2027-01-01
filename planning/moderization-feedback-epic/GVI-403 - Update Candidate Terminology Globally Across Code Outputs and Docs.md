@@ -1,6 +1,6 @@
 # GVI-403: Update Candidate Terminology Globally Across Code, Outputs, and Docs
 
-- **Status:** In Progress
+- **Status:** Done
 - **Parent:** [GVI-400](./GVI-400%20-%20Modernization%20Feedback%20and%20v0.3.0%20Release%20Epic.md)
 - **Relates to:** [notes.txt](./notes.txt)
 

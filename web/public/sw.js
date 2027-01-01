@@ -2,7 +2,7 @@
  * Caches same-origin static app shell assets only; never intercepts or transmits user data.
  */
 
-const CACHE_NAME = "gvi-app-shell-v0.2.0";
+const CACHE_NAME = "gvi-app-shell-v0.3.0";
 // Populated at build time by vite.config.ts to support both root (/) and subpath (/repo/) hosting
 const BASE_URL = "/";
 const PRECACHE_ASSETS = [];

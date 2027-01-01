@@ -3,7 +3,7 @@ from .analysis import analyse_variants
 from .filters import BooleanFilterTree
 from .gene_variant_identifier import GeneVariantIdentifier
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "BooleanFilterTree",

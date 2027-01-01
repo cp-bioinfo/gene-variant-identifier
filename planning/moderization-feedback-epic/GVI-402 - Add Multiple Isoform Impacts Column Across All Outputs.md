@@ -1,6 +1,6 @@
 # GVI-402: Add Multiple Isoform Impacts Column Across All Outputs
 
-- **Status:** In Progress
+- **Status:** Done
 - **Parent:** [GVI-400](./GVI-400%20-%20Modernization%20Feedback%20and%20v0.3.0%20Release%20Epic.md)
 - **Relates to:** [GVI-304](../correctness-epic/GVI-304%20-%20Select%20Highest-Impact%20SnpEff%20EFF%20and%20ANN%20Annotation%20per%20Alt%20Allele.md), [notes.txt](./notes.txt)
 

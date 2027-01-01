@@ -1,6 +1,6 @@
 # GVI-401: Port Audit Correctness Fixes to Local-First Web Engine
 
-- **Status:** In Progress
+- **Status:** Done
 - **Parent:** [GVI-400](./GVI-400%20-%20Modernization%20Feedback%20and%20v0.3.0%20Release%20Epic.md)
 - **Relates to:** [GVI-300](../correctness-epic/GVI-300%20-%20Algorithmic%20Correctness%20and%20Audit%20Hardening%20Epic.md)
 

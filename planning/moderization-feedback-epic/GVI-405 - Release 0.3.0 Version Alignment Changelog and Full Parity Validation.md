@@ -1,6 +1,6 @@
 # GVI-405: Release 0.3.0 Version Alignment, Changelog, and Full Parity Validation
 
-- **Status:** In Progress
+- **Status:** Done
 - **Parent:** [GVI-400](./GVI-400%20-%20Modernization%20Feedback%20and%20v0.3.0%20Release%20Epic.md)
 - **Depends on:** [GVI-401](./GVI-401%20-%20Port%20Audit%20Correctness%20Fixes%20to%20Local-First%20Web%20Engine.md), [GVI-402](./GVI-402%20-%20Add%20Multiple%20Isoform%20Impacts%20Column%20Across%20All%20Outputs.md), [GVI-403](./GVI-403%20-%20Update%20Candidate%20Terminology%20Globally%20Across%20Code%20Outputs%20and%20Docs.md), [GVI-404](./GVI-404%20-%20Web%20UI%20Citation%20Footer%20and%20Genes%20of%20Interest%20UX%20Improvements.md)
 

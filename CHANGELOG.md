@@ -2,6 +2,23 @@
 
 All notable changes to Gene Variant Identifier are recorded here.
 
+## 0.3.0 — 2026-12-31
+
+### Algorithmic Correctness & Audit Hardening (`GVI-300`–`GVI-307`, `GVI-401`)
+Implemented identically across both the Python package (`src/gvi/`) and the local-first TypeScript browser PWA (`web/src/engine/`):
+- **Allele-Specific Background & Sibling/Clone Keying (`GVI-301`):** `background` and `cand_pos` now match on canonical `(ref, alt)` alleles in addition to `(chromo, pos)`, resolving IUPAC heterozygous SNV codes (e.g., `G→R` ⇒ `A`, `C→Y` ⇒ `T`) so distinct mutant alleles at the same site are preserved while heterozygous/homozygous calls of the same background SNP still match.
+- **Uncontaminated Enriched-Allele Counts & Homozygosity (`GVI-302`):** Excluded `background > 0` rows before computing `cand_gene` and `cand_gene_hom_ratio`, setting `cand_gene = 0` on background rows so parental polymorphisms cannot inflate single-sample hits or skew gene homozygosity percentages.
+- **Per-Sample VCF `FORMAT/GT` Zygosity (`GVI-303`):** Derived `Hom`/`Het` from per-sample `FORMAT/GT` (skipping `0/0`, non-carriers on multi-allelic sites, and uncalled multi-sample `./.`, with `INFO/HOM` fallback for single-sample GT-less VCFs).
+- **Highest-Impact SnpEff Annotation Selection (`GVI-304`):** Selected the most severe `ALT`-matching `EFF`/`ANN` transcript annotation (`HIGH > MODERATE > LOW > MODIFIER`) rather than blindly taking the first listed entry.
+- **Deterministic Excel Highlight Precedence (`GVI-305`):** Enforced `stop_if_true=True` in Python `XlsxExporter` and mutually exclusive priority formulas in ExcelJS so **Background (gray) > Candidate Functional Sibling/Clone (yellow) > Candidate Enriched Allele (green)** renders consistently across spreadsheet apps.
+- **Three-Valued NA Semantics for `ne` (`GVI-306`):** Missing/NA cells no longer pass `ne` filter predicates in `BooleanFilterTree`.
+- **NA-Preserving Pool Pivots (`GVI-307`):** Preserved variants with missing categorical or float index values in per-pool pivot tables (`dropna=False`).
+
+### Researcher Feedback & UX Improvements (`GVI-400`–`GVI-405`)
+- **Multiple Isoform Impacts Flag (`GVI-402`):** Added `"Multiple Isoform Impacts"` (`Y`/`N`, key `multi_isoform_impacts`) automatically across all Excel, CSV, and Web UI outputs, plus `GVI_MULTI_ISOFORM_IMPACT` (`Y`/`N`) in exported VCF/BGZF/BCF files.
+- **Forward-Genetics Terminology (`GVI-403`):** Renamed `"Candidate: Gene"` → **`Candidate Enriched Allele`** and `"Candidate: Positional"` → **`Candidate Functional Sibling/Clone`** (Excel tab: `Cand. Functional Sibling_Clone`, 30 chars) across outputs, UI, VCF categories, and docs while keeping internal column keys (`cand_gene`, `cand_pos`) backward-compatible.
+- **Web UI Citation Footer & Genes of Interest UX (`GVI-404`):** Added a persistent release-version-specific citation footer with one-click Copy Citation and Copy BibTeX buttons on every page, simplified the Genes of Interest list-name placeholder to `"List name"`, expanded organism presets to cover mouse (`ENSMUSG`, `MGI`), *Drosophila*, *C. elegans*, yeast, and zebrafish, and clarified the organism pattern InfoTip for unlisted species.
+
 ## 0.2.0 — 2026-12-30
 
 ### Phase 2 — VCF Export, Filter Extensions, GUI & Distribution
