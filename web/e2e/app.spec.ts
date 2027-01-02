@@ -49,10 +49,17 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
     await expect(
       page.getByText(/Works 100% offline • Nothing ever uploaded • No trackers or telemetry/),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "GitHub" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "GitHub", exact: true })).toHaveAttribute(
       "href",
       "https://github.com/cp-bioinfo/gene-variant-identifier",
     );
+
+    // Persistent release-specific citation footer is visible on every tab
+    const footer = page.getByRole("contentinfo", { name: "Software citation" });
+    await expect(footer).toBeVisible();
+    await expect(footer).toContainText("Cite (v0.3.0):");
+    await expect(footer.getByRole("button", { name: "Copy Citation" })).toBeVisible();
+    await expect(footer.getByRole("button", { name: "BibTeX" })).toBeVisible();
 
     // Quick Guide button re-opens the walkthrough anytime
     await page.getByRole("button", { name: "Quick Guide" }).click();
@@ -94,7 +101,8 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
     // Run analysis inside Web Worker -> automatically navigates to Output Navigator
     await page.getByRole("button", { name: /Run Analysis/ }).first().click();
     await expect(page.getByText("Surviving Variants")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole("tab", { name: /Candidate: Gene/ })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Candidate Enriched Allele/ })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Candidate Functional Sibling\/Clone/ })).toBeVisible();
 
     // Capture unobstructed Output Navigator hero + Row Inspector drawer view
     if (CAPTURE) {
@@ -105,14 +113,15 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
       await page.getByRole("button", { name: "Close" }).click();
     }
 
-    // Open Candidate: Gene sheet tab and click first body row to open Row Inspector drawer
-    const candGeneTab = page.getByRole("tab", { name: /Candidate: Gene/ });
+    // Open Candidate Enriched Allele sheet tab and click first body row to open Row Inspector drawer
+    const candGeneTab = page.getByRole("tab", { name: /Candidate Enriched Allele/ });
     await candGeneTab.click();
     await expect(candGeneTab).toHaveAttribute("aria-selected", "true");
     await expect(page.getByText("AT1G00002").first()).toBeVisible();
     await page.locator(".vtable-row-body").first().click();
     await expect(page.locator(".drawer-panel")).toBeVisible();
-    await expect(page.locator(".drawer-panel")).toContainText("Sheet: Candidate: Gene");
+    await expect(page.locator(".drawer-panel")).toContainText("Sheet: Candidate Enriched Allele");
+    await expect(page.locator(".drawer-panel")).toContainText("Multiple Isoform Impacts");
 
     // Clicking a source file / Locate button from the Row Inspector opens Quick View filtered to that variant
     await page.locator(".drawer-panel").getByRole("button", { name: /Locate / }).first().click();
@@ -124,10 +133,10 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
 
     await page.getByRole("button", { name: "Close" }).click();
 
-    // Test global search
+    // Test global search (AT2G00010 is a genuine 3-pool Candidate Enriched Allele)
     const searchInput = page.getByPlaceholder("Search chromo, position, gene, effect...");
-    await searchInput.fill("AT3G12345");
-    await expect(page.getByText("AT3G12345").first()).toBeVisible();
+    await searchInput.fill("AT2G00010");
+    await expect(page.getByText("AT2G00010").first()).toBeVisible();
     await searchInput.fill("");
 
     // Verify XLSX export downloads valid ZIP/XLSX magic bytes
@@ -147,7 +156,9 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
       page.getByRole("button", { name: "Filtered .csv" }).click(),
     ]);
     const csvPath = await csvDownload.path();
-    expect(fs.readFileSync(csvPath!, "utf-8")).toContain("Gene_ID");
+    const csvText = fs.readFileSync(csvPath!, "utf-8");
+    expect(csvText).toContain("Gene_ID");
+    expect(csvText).toContain("Multiple Isoform Impacts");
 
     // Inspect Filters tab (bidirectional visual + YAML + attrition funnel)
     await page.getByRole("tab", { name: /2\. Filters/ }).click();
@@ -168,14 +179,22 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
     await expect(page.getByText(/Valid filter YAML/)).toBeVisible();
     await page.getByRole("button", { name: "Visual Builder" }).click();
 
-    // Inspect Genes of Interest tab
+    // Inspect Genes of Interest tab (GVI-404 UX checks + screenshot)
     await page.getByRole("tab", { name: /3\. Genes of Interest/ }).click();
     await expect(page.getByText("Pathway_A").first()).toBeVisible();
     await expect(page.getByText("AT3G12345").first()).toBeVisible();
+    await expect(page.getByPlaceholder("List name")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Mouse Ensembl (ENSMUSG...)" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Mouse MGI (MGI:#####)" })).toBeVisible();
+    await expect(footer).toBeVisible();
 
     if (CAPTURE) {
       await page.screenshot({ path: path.join(ASSETS_DIR, "screenshot-genes.png") });
     }
+
+    await page.getByRole("button", { name: "About gene ID pattern" }).click();
+    await expect(page.getByRole("tooltip")).toContainText("to accept all gene names, or for species not listed");
+    await page.keyboard.press("Escape");
 
     // Verify macOS Install modal opens cleanly
     await page.getByRole("button", { name: /Install on macOS/ }).click();
@@ -228,7 +247,7 @@ test.describe("Gene Variant Identifier Local-First Web App E2E", () => {
     await tourDialog.getByRole("button", { name: "Try Sample Data" }).click();
     await expect(tourDialog).toBeHidden();
     await expect(page.getByText("Surviving Variants")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole("tab", { name: /Candidate: Gene/ })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Candidate Enriched Allele/ })).toBeVisible();
   });
 
   test("file quick view supports multi-page navigation and filtered paging on larger files", async ({
